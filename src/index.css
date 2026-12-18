@@ -1,0 +1,304 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-canvas: #E8E4E0;
+  --color-surface: #F2EFEA;
+  --color-surface-alt: #DFD9D2;
+  --color-surface-dark: #1C1917;
+  --color-ink: #1C1917;
+  --color-ink-muted: #5C544D;
+  --color-ink-soft: #776E66;
+  --color-accent: #A4552C;
+  --color-accent-hover: #894421;
+  --color-hairline: rgba(28, 25, 23, 0.12);
+  --font-display: "Onest", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Onest", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    transition: background-color 320ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html.dark {
+    background-color: #161514;
+    color: #F0ECE6;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  html.dark :focus-visible {
+    outline-color: #D47E50;
+  }
+}
+
+/* Signature Horizontal Door-Wall 3D perspective & fluted wood texture */
+.door-perspective {
+  perspective: 1400px;
+}
+
+.door-fluted {
+  background-image: repeating-linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.055) 0px,
+    rgba(255, 255, 255, 0.055) 2px,
+    rgba(0, 0, 0, 0.14) 2px,
+    rgba(0, 0, 0, 0.14) 6px
+  );
+}
+
+.door-leaf {
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform 540ms cubic-bezier(0.16, 1, 0.3, 1), background-color 280ms ease;
+}
+
+.door-frame:hover .door-leaf,
+.door-frame:focus-visible .door-leaf,
+.door-frame[data-open="true"] .door-leaf {
+  transform: rotateY(-38deg);
+}
+
+/* Hanging Pull-Cord Dark Mode Switch */
+@keyframes cord-pull {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  32% {
+    transform: translate3d(0, 34px, 0);
+  }
+  64% {
+    transform: translate3d(0, -6px, 0);
+  }
+  84% {
+    transform: translate3d(0, 4px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cord-sway {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(1.8deg);
+  }
+  65% {
+    transform: rotate(-1.4deg);
+  }
+}
+
+.pull-cord-anchor {
+  transform-origin: top center;
+}
+
+.pull-cord-anchor:hover {
+  animation: cord-sway 1.9s ease-in-out infinite;
+}
+
+.pull-cord-yank {
+  animation: cord-pull 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.braided-cord {
+  background-image: repeating-linear-gradient(
+    -35deg,
+    #d6cbbd 0px,
+    #d6cbbd 2px,
+    #a89986 2px,
+    #a89986 4px
+  );
+  box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.18);
+}
+
+.dark .braided-cord {
+  background-image: repeating-linear-gradient(
+    -35deg,
+    #b8ab9a 0px,
+    #b8ab9a 2px,
+    #6e6254 2px,
+    #6e6254 4px
+  );
+  box-shadow: 1px 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* Interactive 3D Ability / Service Cards */
+.ability-scene {
+  perspective: 1200px;
+}
+
+.ability-card-inner {
+  transform-style: preserve-3d;
+  transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ability-card-inner[data-flipped="true"] {
+  transform: rotateY(180deg);
+}
+
+.ability-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.ability-face-back {
+  transform: rotateY(180deg);
+}
+
+/* Subtle section divider marquee */
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  animation: marquee-scroll 36s linear infinite;
+}
+
+.marquee-wrapper:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Scroll-triggered reveal */
+.reveal-block {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition: opacity 540ms cubic-bezier(0.16, 1, 0.3, 1), transform 540ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal-block[data-visible="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Hero text entrance */
+@keyframes hero-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-hero-enter {
+  animation: hero-fade-up 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-hero-enter-delay-1 {
+  animation: hero-fade-up 560ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+.animate-hero-enter-delay-2 {
+  animation: hero-fade-up 560ms cubic-bezier(0.16, 1, 0.3, 1) 160ms both;
+}
+
+/* Door interactive preview panel entrance */
+@keyframes door-preview-from-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-12px, 0, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes door-preview-from-right {
+  from {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes door-preview-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-door-preview-right {
+  animation: door-preview-from-left 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-door-preview-left {
+  animation: door-preview-from-right 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-door-preview-up {
+  animation: door-preview-up 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Modal entrance animation */
+@keyframes modal-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-modal-rise {
+  animation: modal-rise 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door-leaf,
+  .ability-card-inner,
+  .marquee-track,
+  .animate-modal-rise,
+  .animate-hero-enter,
+  .animate-hero-enter-delay-1,
+  .animate-hero-enter-delay-2,
+  .reveal-block,
+  .pull-cord-anchor,
+  .pull-cord-yank,
+  .animate-door-preview-right,
+  .animate-door-preview-left,
+  .animate-door-preview-up {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .door-frame:hover .door-leaf,
+  .door-frame:focus-visible .door-leaf {
+    transform: none;
+  }
+}

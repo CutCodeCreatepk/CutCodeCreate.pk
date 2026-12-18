@@ -1,0 +1,148 @@
+import { useEffect } from 'react';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import type { ProjectSlotItem } from '../data/portfolioData';
+
+interface ProjectLightboxProps {
+  project: ProjectSlotItem | null;
+  onClose: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+  onStartSimilar: (category: string) => void;
+}
+
+export default function ProjectLightbox({
+  project,
+  onClose,
+  onPrev,
+  onNext,
+  onStartSimilar,
+}: ProjectLightboxProps) {
+  useEffect(() => {
+    if (!project) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+      if (event.key === 'ArrowLeft') onPrev();
+      if (event.key === 'ArrowRight') onNext();
+    };
+
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [project, onClose, onPrev, onNext]);
+
+  if (!project) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1917]/75 p-4 backdrop-blur-sm dark:bg-black/80 md:p-8"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lightbox-title"
+      onClick={onClose}
+    >
+      <div
+        className="animate-modal-rise relative flex max-h-[92vh] w-full max-w-[920px] flex-col overflow-hidden rounded-2xl border border-[#1C1917]/10 bg-[#F2EFEA] text-[#1C1917] shadow-2xl dark:border-[#F0ECE6]/12 dark:bg-[#1D1B1A] dark:text-[#F0ECE6]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-[#1C1917]/12 px-6 py-4 dark:border-[#F0ECE6]/12 md:px-8">
+          <div className="flex items-center gap-2 text-[13px] text-[#5C544D] truncate dark:text-[#B0A79E]">
+            <span className="font-mono tabular-nums text-[#A4552C] dark:text-[#D47E50]">
+              Slot {project.index}
+            </span>
+            <span aria-hidden="true">&middot;</span>
+            <span>{project.category}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close project detail view"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#1C1917]/15 text-[#1C1917] transition-colors hover:bg-[#1C1917] hover:text-[#F7F4F0] dark:border-[#F0ECE6]/15 dark:text-[#F0ECE6] dark:hover:bg-[#F0ECE6] dark:hover:text-[#161514] cursor-pointer shrink-0"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="overflow-y-auto px-6 py-8 md:px-10 md:py-10">
+          <h2
+            id="lightbox-title"
+            className="text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[#1C1917] dark:text-[#F0ECE6]"
+          >
+            {project.title}
+          </h2>
+          <p className="mt-3 text-[15px] text-[#5C544D] dark:text-[#B0A79E]">
+            {project.clientLabel} &middot; {project.category} &middot; Year: {project.yearLabel}
+          </p>
+
+          <div className="mt-7 flex aspect-[16/9] w-full flex-col justify-between rounded-xl border border-[#1C1917]/10 bg-[#1C1917] p-7 text-[#F2EFEA] dark:border-[#F0ECE6]/10 dark:bg-[#121110] md:p-10">
+            <span className="font-mono text-[12px] text-[#D47E50]">Media Area Ready</span>
+            <div>
+              <p className="text-[clamp(1.4rem,2.6vw,2.15rem)] font-semibold tracking-tight">
+                Screenshots, video previews &amp; live project links plug in here.
+              </p>
+              <p className="mt-3 max-w-lg text-[14px] text-[#E8E4E0]/75">{project.summary}</p>
+            </div>
+            <span className="text-[12px] text-[#E8E4E0]/55">CutCodeCreate.pk Case Study Template</span>
+          </div>
+
+          <div className="mt-8 border-t border-[#1C1917]/12 pt-6 dark:border-[#F0ECE6]/12">
+            <h3 className="text-[15px] font-semibold text-[#1C1917] dark:text-[#F0ECE6]">
+              Case Study Details Ready to Populate
+            </h3>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {project.fieldsReady.map((field, idx) => (
+                <div
+                  key={field}
+                  className="flex items-center gap-3 border-b border-[#1C1917]/10 pb-2.5 text-[14px] text-[#5C544D] dark:border-[#F0ECE6]/10 dark:text-[#B0A79E]"
+                >
+                  <span className="font-mono text-[12px] tabular-nums text-[#A4552C] dark:text-[#D47E50]">
+                    0{idx + 1}
+                  </span>
+                  <span>{field}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-8 flex flex-col justify-between gap-4 border-t border-[#1C1917]/12 pt-6 dark:border-[#F0ECE6]/12 sm:flex-row sm:items-center">
+            <p className="text-[13px] text-[#5C544D] dark:text-[#B0A79E]">
+              Want us to build something in {project.category}?
+            </p>
+            <button
+              type="button"
+              onClick={() => onStartSimilar(project.category)}
+              className="inline-flex min-h-[42px] items-center justify-center rounded-md bg-[#A4552C] px-5 py-2 text-[14px] font-medium text-[#F7F4F0] whitespace-nowrap shrink-0 transition-colors hover:bg-[#894421] dark:bg-[#C66F42] dark:text-[#141210] dark:hover:bg-[#D98458] cursor-pointer"
+            >
+              Inquire About This Service
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between border-t border-[#1C1917]/12 bg-[#E8E4E0] px-6 py-3.5 dark:border-[#F0ECE6]/12 dark:bg-[#161514] md:px-8">
+          <button
+            type="button"
+            onClick={onPrev}
+            className="inline-flex min-h-[40px] items-center gap-2 text-[14px] font-medium text-[#1C1917] transition-colors hover:text-[#A4552C] dark:text-[#F0ECE6] dark:hover:text-[#D47E50] cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Previous Slot
+          </button>
+
+          <button
+            type="button"
+            onClick={onNext}
+            className="inline-flex min-h-[40px] items-center gap-2 text-[14px] font-medium text-[#1C1917] transition-colors hover:text-[#A4552C] dark:text-[#F0ECE6] dark:hover:text-[#D47E50] cursor-pointer"
+          >
+            Next Slot
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
