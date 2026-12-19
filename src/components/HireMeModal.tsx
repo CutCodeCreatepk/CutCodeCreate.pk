@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Check, Mail, MessageCircle, Send, X } from 'lucide-react';
+import { Check, Loader2, Mail, MessageCircle, Send, X } from 'lucide-react';
 import { BRAND, BUDGET_OPTIONS, SERVICE_OPTIONS } from '../data/portfolioData';
 
 interface HireMeFormProps {
@@ -20,7 +20,9 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
   const [customBudget, setCustomBudget] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [needsActivation, setNeedsActivation] = useState(false);
 
   useEffect(() => {
     if (initialService) {
@@ -36,8 +38,12 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
     );
   };
 
-  const handleSubmit = (event: FormEvent) => {
+  const displayBudget =
+    budget === 'Custom Budget' ? `Custom (${customBudget.trim()})` : budget;
+
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (submitting) return;
     if (!name.trim()) {
       setError('Please enter your name so we know who to reply to.');
       return;
@@ -54,8 +60,65 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
       setError('Please share a short note about your project (at least 10 characters).');
       return;
     }
+
     setError('');
-    setSubmitted(true);
+    setSubmitting(true);
+    setNeedsActivation(false);
+
+    const servicesText = selectedServices.join(', ') || 'a new project';
+
+    try {
+      const response = await fetch(`https://formsubmit.co/ajax/${BRAND.email}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim() || 'Not provided',
+          company: company.trim() || 'Not provided',
+          services: servicesText,
+          budget: displayBudget,
+          message: message.trim(),
+          _subject: `New Project Inquiry — ${name.trim()} (${BRAND.name})`,
+          _template: 'table',
+          _captcha: 'false',
+          _replyto: email.trim(),
+        }),
+      });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        success?: string | boolean;
+        message?: string;
+      };
+
+      const ok = response.ok && (data.success === true || data.success === 'true');
+      const activationRequired =
+        typeof data.message === 'string' && data.message.toLowerCase().includes('activation');
+
+      if (activationRequired) {
+        setNeedsActivation(true);
+        setSubmitted(true);
+        return;
+      }
+
+      if (!ok) {
+        setError(
+          'Could not send automatically right now. Please try again or reach us directly via WhatsApp or Email.',
+        );
+        return;
+      }
+
+      setSubmitted(true);
+    } catch {
+      setError(
+        'Connection error while sending. Please check your internet or contact us directly via WhatsApp or Email.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleReset = () => {
@@ -66,12 +129,10 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
     setCustomBudget('');
     setMessage('');
     setSubmitted(false);
+    setNeedsActivation(false);
     setError('');
     onSuccessDone?.();
   };
-
-  const displayBudget =
-    budget === 'Custom Budget' ? `Custom (${customBudget.trim()})` : budget;
 
   if (submitted) {
     const servicesText = selectedServices.join(', ') || 'a new project';
@@ -89,14 +150,30 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
           <Check className="h-5 w-5" aria-hidden="true" />
         </div>
         <h3 className="mt-5 text-[24px] font-semibold tracking-tight text-[#1C1917] dark:text-[#F0ECE6]">
-          Brief ready to send, {name.trim().split(' ')[0]}.
+          {needsActivation
+            ? `Almost there, ${name.trim().split(' ')[0]}!`
+            : `Inquiry sent, ${name.trim().split(' ')[0]}.`}
         </h3>
         <p className="mt-2.5 max-w-[46ch] text-[15px] leading-[1.6] text-[#5C544D] dark:text-[#B0A79E]">
-          Your brief for{' '}
-          <span className="font-medium text-[#1C1917] dark:text-[#F0ECE6]">{servicesText}</span> (
-          {displayBudget}) is ready. Send it directly to{' '}
-          <span className="font-medium text-[#1C1917] dark:text-[#F0ECE6]">CutCodeCreate.pk</span>{' '}
-          using WhatsApp or Email below.
+          {needsActivation ? (
+            <>
+              We just sent a one-time activation email to{' '}
+              <span className="font-medium text-[#1C1917] dark:text-[#F0ECE6]">{BRAND.email}</span>
+              . Once activated, all inquiries will arrive automatically. You can also send your
+              brief directly below.
+            </>
+          ) : (
+            <>
+              Thank you for reaching out to{' '}
+              <span className="font-medium text-[#1C1917] dark:text-[#F0ECE6]">{BRAND.name}</span>.
+              Your brief for{' '}
+              <span className="font-medium text-[#1C1917] dark:text-[#F0ECE6]">
+                {servicesText}
+              </span>{' '}
+              ({displayBudget}) has been emailed directly to our inbox. Want a faster reply? Ping
+              us on WhatsApp below.
+            </>
+          )}
         </p>
 
         <div className="mt-6 flex flex-wrap gap-3">
@@ -107,14 +184,14 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#1C1917] px-5 py-2.5 text-[14px] font-semibold text-[#F7F4F0] transition-all duration-150 hover:bg-[#A4552C] dark:bg-[#F0ECE6] dark:text-[#161514] dark:hover:bg-[#D47E50] dark:hover:text-[#141210]"
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            Send via WhatsApp
+            Chat on WhatsApp
           </a>
           <a
             href={mailtoHref}
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-[#1C1917]/20 bg-transparent px-5 py-2.5 text-[14px] font-semibold text-[#1C1917] transition-all duration-150 hover:border-[#A4552C] hover:text-[#A4552C] dark:border-[#F0ECE6]/20 dark:text-[#F0ECE6] dark:hover:border-[#D47E50] dark:hover:text-[#D47E50]"
           >
             <Mail className="h-4 w-4" aria-hidden="true" />
-            Send via Email
+            Open Email Copy
           </a>
         </div>
 
@@ -307,10 +384,20 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
 
       <button
         type="submit"
-        className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-[#A4552C] px-6 py-2.5 text-[15px] font-medium text-[#F7F4F0] transition-colors duration-150 hover:bg-[#894421] dark:bg-[#C66F42] dark:text-[#141210] dark:hover:bg-[#D98458] sm:w-auto cursor-pointer"
+        disabled={submitting}
+        className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-[#A4552C] px-6 py-2.5 text-[15px] font-medium text-[#F7F4F0] transition-colors duration-150 hover:bg-[#894421] disabled:cursor-not-allowed disabled:opacity-70 dark:bg-[#C66F42] dark:text-[#141210] dark:hover:bg-[#D98458] sm:w-auto cursor-pointer"
       >
-        Send Project Inquiry
-        <Send className="h-4 w-4" aria-hidden="true" />
+        {submitting ? (
+          <>
+            Sending Inquiry...
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          </>
+        ) : (
+          <>
+            Send Project Inquiry
+            <Send className="h-4 w-4" aria-hidden="true" />
+          </>
+        )}
       </button>
     </form>
   );
