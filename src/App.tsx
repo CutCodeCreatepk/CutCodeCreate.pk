@@ -13,26 +13,16 @@ import Footer from './components/Footer';
 import RevealBlock from './components/RevealBlock';
 import { BRAND, PROJECT_SLOTS, type ProjectSlotItem } from './data/portfolioData';
 
-const THEME_STORAGE_KEY = 'ccc-theme-mode';
-
 export default function App() {
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [hireModalOpen, setHireModalOpen] = useState(false);
   const [prefilledService, setPrefilledService] = useState<string | undefined>(undefined);
   const [cursorGlow, setCursorGlow] = useState({ x: -400, y: -400 });
   const [founderPhotos, setFounderPhotos] = useState<Record<string, string>>({});
-  const [isDark, setIsDark] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
-  });
+  const [isDark, setIsDark] = useState<boolean>(true);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
-    } catch {
-      // Ignore storage quota errors in restricted sandboxes
-    }
   }, [isDark]);
 
   useEffect(() => {
