@@ -101,8 +101,8 @@ export const FOUNDERS: FounderProfile[] = [
       'Promotional Video Editing',
     ],
     photoNote: 'Hover or touch to reveal color',
-    image: '/assets/portraits/zaviyaar_portrait.jpg',
-    imageAlt: 'Portrait of Zaviyaar Bin Yaser in a light-grey suit jacket holding a smartphone',
+    image: '/assets/portraits/zaviyaar_portrait.jpg?v=2',
+    imageAlt: 'Portrait of Zaviyaar Bin Yaser in side profile wearing a black turtleneck and charcoal wool overcoat',
   },
   {
     id: 'hassan',
@@ -120,8 +120,8 @@ export const FOUNDERS: FounderProfile[] = [
       'Website Optimization',
     ],
     photoNote: 'Hover or touch to reveal color',
-    image: '/assets/portraits/hassan_portrait.jpg',
-    imageAlt: 'Portrait of Hassan Ali in side profile wearing a black turtleneck and charcoal wool overcoat',
+    image: '/assets/portraits/hassan_portrait.jpg?v=2',
+    imageAlt: 'Portrait of Hassan Ali in a light-grey suit jacket holding a smartphone',
   },
 ];
 
