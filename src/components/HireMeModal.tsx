@@ -22,7 +22,6 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [needsActivation, setNeedsActivation] = useState(false);
 
   useEffect(() => {
     if (initialService) {
@@ -63,50 +62,33 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
 
     setError('');
     setSubmitting(true);
-    setNeedsActivation(false);
 
     const servicesText = selectedServices.join(', ') || 'a new project';
 
     try {
-      const response = await fetch(`https://formsubmit.co/ajax/${BRAND.email}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          phone: phone.trim() || 'Not provided',
-          company: company.trim() || 'Not provided',
-          services: servicesText,
-          budget: displayBudget,
-          message: message.trim(),
-          _subject: `New Project Inquiry — ${name.trim()} (${BRAND.name})`,
-          _template: 'table',
-          _captcha: 'false',
-          _replyto: email.trim(),
-        }),
+      const payload = new URLSearchParams({
+        'form-name': 'contact',
+        'bot-field': '',
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim() || 'Not provided',
+        company: company.trim() || 'Not provided',
+        services: servicesText,
+        budget: displayBudget,
+        message: message.trim(),
       });
 
-      const data = (await response.json().catch(() => ({}))) as {
-        success?: string | boolean;
-        message?: string;
-      };
+      const response = await fetch('/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: payload.toString(),
+      });
 
-      const ok = response.ok && (data.success === true || data.success === 'true');
-      const activationRequired =
-        typeof data.message === 'string' && data.message.toLowerCase().includes('activation');
-
-      if (activationRequired) {
-        setNeedsActivation(true);
-        setSubmitted(true);
-        return;
-      }
-
-      if (!ok) {
+      if (!response.ok) {
         setError(
-          'Could not send automatically right now. Please try again or reach us directly via WhatsApp or Email.',
+          'Could not submit the form automatically from this preview. Please try on our live site or reach us directly via WhatsApp or Email.',
         );
         return;
       }
@@ -129,7 +111,6 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
     setCustomBudget('');
     setMessage('');
     setSubmitted(false);
-    setNeedsActivation(false);
     setError('');
     onSuccessDone?.();
   };
@@ -150,30 +131,14 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
           <Check className="h-5 w-5" aria-hidden="true" />
         </div>
         <h3 className="mt-5 text-[24px] font-semibold tracking-tight text-[#1C1917] dark:text-[#F0ECE6]">
-          {needsActivation
-            ? `Almost there, ${name.trim().split(' ')[0]}!`
-            : `Inquiry sent, ${name.trim().split(' ')[0]}.`}
+          Inquiry sent, {name.trim().split(' ')[0]}.
         </h3>
         <p className="mt-2.5 max-w-[46ch] text-[15px] leading-[1.6] text-[#5C544D] dark:text-[#B0A79E]">
-          {needsActivation ? (
-            <>
-              We just sent a one-time activation email to{' '}
-              <span className="font-medium text-[#1C1917] dark:text-[#F0ECE6]">{BRAND.email}</span>
-              . Once activated, all inquiries will arrive automatically. You can also send your
-              brief directly below.
-            </>
-          ) : (
-            <>
-              Thank you for reaching out to{' '}
-              <span className="font-medium text-[#1C1917] dark:text-[#F0ECE6]">{BRAND.name}</span>.
-              Your brief for{' '}
-              <span className="font-medium text-[#1C1917] dark:text-[#F0ECE6]">
-                {servicesText}
-              </span>{' '}
-              ({displayBudget}) has been emailed directly to our inbox. Want a faster reply? Ping
-              us on WhatsApp below.
-            </>
-          )}
+          Thank you for reaching out to{' '}
+          <span className="font-medium text-[#1C1917] dark:text-[#F0ECE6]">{BRAND.name}</span>. Your
+          brief for{' '}
+          <span className="font-medium text-[#1C1917] dark:text-[#F0ECE6]">{servicesText}</span> (
+          {displayBudget}) has been received. Want a faster reply? Ping us on WhatsApp below.
         </p>
 
         <div className="mt-6 flex flex-wrap gap-3">
@@ -225,7 +190,21 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
     'mt-1.5 h-11 w-full rounded-md border border-[#1C1917]/18 bg-[#F7F4F0] px-3.5 text-[14px] text-[#1C1917] placeholder:text-[#776E66] focus:border-[#A4552C] focus:outline-none dark:border-[#F0ECE6]/15 dark:bg-[#141312] dark:text-[#F0ECE6] dark:placeholder:text-[#7D756D] dark:focus:border-[#D47E50]';
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+    <form
+      name="contact"
+      method="POST"
+      data-netlify="true"
+      data-netlify-honeypot="bot-field"
+      onSubmit={handleSubmit}
+      noValidate
+      className="space-y-5"
+    >
+      <input type="hidden" name="form-name" value="contact" />
+      <p className="hidden">
+        <label>
+          Don&apos;t fill this out if you&apos;re human: <input name="bot-field" />
+        </label>
+      </p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label
