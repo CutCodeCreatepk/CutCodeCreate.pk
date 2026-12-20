@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { label: 'Projects', href: '#work' },
   { label: 'Process', href: '#process' },
   { label: 'Contact', href: '#contact' },
+  { label: 'Reviews', href: '#reviews' },
 ];
 
 export default function Navbar({ onOpenHire }: NavbarProps) {
@@ -45,7 +46,7 @@ export default function Navbar({ onOpenHire }: NavbarProps) {
         {/* Zone 2: Clean single-line navigation links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-8 text-[14px] font-medium text-[#5C544D] dark:text-[#B0A79E]"
+          className="hidden md:flex items-center gap-5 lg:gap-8 text-[14px] font-medium text-[#5C544D] dark:text-[#B0A79E]"
         >
           {NAV_LINKS.map((link) => (
             <a

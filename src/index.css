@@ -64,13 +64,14 @@
 .door-leaf {
   transform-origin: left center;
   transform-style: preserve-3d;
-  transition: transform 540ms cubic-bezier(0.16, 1, 0.3, 1), background-color 280ms ease;
+  transition: transform 240ms cubic-bezier(0.4, 0, 0.2, 1), background-color 240ms ease;
 }
 
 .door-frame:hover .door-leaf,
 .door-frame:focus-visible .door-leaf,
 .door-frame[data-open="true"] .door-leaf {
   transform: rotateY(-38deg);
+  transition: transform 540ms cubic-bezier(0.16, 1, 0.3, 1), background-color 280ms ease;
 }
 
 /* Hanging Pull-Cord Dark Mode Switch */
@@ -145,7 +146,7 @@
 
 .ability-card-inner {
   transform-style: preserve-3d;
-  transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 820ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ability-card-inner[data-flipped="true"] {
@@ -259,6 +260,163 @@
 
 .animate-door-preview-up {
   animation: door-preview-up 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Midnight Purple (#171321) — Smooth Continuous Liquid / Aurora Gradient Animations */
+@keyframes midnight-bg-drift-a {
+  0% {
+    background-position: 0% 35%;
+  }
+  33% {
+    background-position: 85% 15%;
+  }
+  66% {
+    background-position: 100% 80%;
+  }
+  100% {
+    background-position: 0% 35%;
+  }
+}
+
+@keyframes midnight-bg-drift-b {
+  0% {
+    background-position: 95% 20%;
+  }
+  35% {
+    background-position: 15% 45%;
+  }
+  70% {
+    background-position: 55% 95%;
+  }
+  100% {
+    background-position: 95% 20%;
+  }
+}
+
+@keyframes midnight-bg-drift-c {
+  0% {
+    background-position: 50% 0%;
+  }
+  50% {
+    background-position: 45% 100%;
+  }
+  100% {
+    background-position: 50% 0%;
+  }
+}
+
+@keyframes midnight-wave-flow-1 {
+  0% {
+    transform: translate3d(-34%, -24%, 0) rotate(-14deg) scale(1);
+    opacity: 0.44;
+  }
+  50% {
+    transform: translate3d(30%, 22%, 0) rotate(12deg) scale(1.18);
+    opacity: 0.68;
+  }
+  100% {
+    transform: translate3d(-34%, -24%, 0) rotate(-14deg) scale(1);
+    opacity: 0.44;
+  }
+}
+
+@keyframes midnight-wave-flow-2 {
+  0% {
+    transform: translate3d(32%, 20%, 0) rotate(16deg) scale(1.06);
+    opacity: 0.36;
+  }
+  50% {
+    transform: translate3d(-30%, -22%, 0) rotate(-12deg) scale(0.94);
+    opacity: 0.62;
+  }
+  100% {
+    transform: translate3d(32%, 20%, 0) rotate(16deg) scale(1.06);
+    opacity: 0.36;
+  }
+}
+
+@keyframes midnight-wave-flow-3 {
+  0% {
+    transform: translate3d(-26%, 26%, 0) rotate(8deg) scale(1.02);
+    opacity: 0.34;
+  }
+  50% {
+    transform: translate3d(28%, -24%, 0) rotate(-16deg) scale(1.16);
+    opacity: 0.56;
+  }
+  100% {
+    transform: translate3d(-26%, 26%, 0) rotate(8deg) scale(1.02);
+    opacity: 0.34;
+  }
+}
+
+@keyframes midnight-sheen-drift {
+  0% {
+    transform: translate3d(-130%, -12%, 0) skewX(-20deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.14;
+  }
+  55% {
+    opacity: 0.1;
+  }
+  82% {
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(230%, 12%, 0) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.midnight-card-bg {
+  background-color: #171321;
+  background-size: 280% 280%;
+  animation-name: midnight-bg-drift-a;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: background-position;
+}
+
+.midnight-flow-a {
+  animation-name: midnight-bg-drift-a;
+}
+
+.midnight-flow-b {
+  animation-name: midnight-bg-drift-b;
+}
+
+.midnight-flow-c {
+  animation-name: midnight-bg-drift-c;
+}
+
+.midnight-wave-1 {
+  animation-name: midnight-wave-flow-1;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.midnight-wave-2 {
+  animation-name: midnight-wave-flow-2;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.midnight-wave-3 {
+  animation-name: midnight-wave-flow-3;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.midnight-sheen {
+  animation-name: midnight-sheen-drift;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
 }
 
 /* Modal entrance animation */

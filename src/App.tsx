@@ -6,7 +6,8 @@ import DoorWallHero from './components/DoorWallHero';
 import { AboutSection, ProcessSection } from './components/AboutAndProcess';
 import AbilityCardsSection from './components/AbilityCardsSection';
 import WorkSection from './components/WorkSection';
-import TestimonialsSection from './components/TestimonialsSection';
+import ReviewsSection from './components/ReviewsSection';
+import ErrorBoundary from './components/ErrorBoundary';
 import ProjectLightbox from './components/ProjectLightbox';
 import HireMeModal, { HireMeForm } from './components/HireMeModal';
 import Footer from './components/Footer';
@@ -114,8 +115,6 @@ export default function App() {
 
         <ProcessSection />
 
-        <TestimonialsSection />
-
         {/* Contact / Hire Us Section */}
         <section
           id="contact"
@@ -207,6 +206,10 @@ export default function App() {
             </div>
           </div>
         </section>
+
+        <ErrorBoundary>
+          <ReviewsSection />
+        </ErrorBoundary>
       </main>
 
       <Footer />

@@ -65,7 +65,10 @@ export default function Footer() {
               Process
             </a>
             <a href="#contact" className="transition-colors hover:text-[#D47E50]">
-              Hire Us
+              Contact
+            </a>
+            <a href="#reviews" className="transition-colors hover:text-[#C6BCD4]">
+              Reviews
             </a>
           </div>
         </div>
