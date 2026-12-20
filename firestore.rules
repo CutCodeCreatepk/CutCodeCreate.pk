@@ -120,6 +120,7 @@ service cloud.firestore {
           'email', 'whatsappDisplay', 'whatsappUrl',
           'instagramHandle', 'instagramUrl',
           'statProjects', 'statClients', 'statResponse',
+          'zaviyaarPhotoUrl', 'hassanPhotoUrl',
           'updatedAt'
         ]) &&
         data.keys().hasOnly([
@@ -127,6 +128,7 @@ service cloud.firestore {
           'email', 'whatsappDisplay', 'whatsappUrl',
           'instagramHandle', 'instagramUrl',
           'statProjects', 'statClients', 'statResponse',
+          'zaviyaarPhotoUrl', 'hassanPhotoUrl',
           'updatedAt'
         ]) &&
         data.tagline is string && data.tagline.size() >= 2 && data.tagline.size() <= 120 &&
@@ -141,6 +143,8 @@ service cloud.firestore {
         data.statProjects is string && data.statProjects.size() >= 1 && data.statProjects.size() <= 20 &&
         data.statClients is string && data.statClients.size() >= 1 && data.statClients.size() <= 20 &&
         data.statResponse is string && data.statResponse.size() >= 1 && data.statResponse.size() <= 20 &&
+        isOptionalHttpUrl(data.zaviyaarPhotoUrl, 400) &&
+        isOptionalHttpUrl(data.hassanPhotoUrl, 400) &&
         data.updatedAt is timestamp;
     }
 

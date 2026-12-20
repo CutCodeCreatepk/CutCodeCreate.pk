@@ -1,15 +1,14 @@
-import { useRef, useState } from 'react';
-import { ChevronDown, ImagePlus, MapPin } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronDown, MapPin } from 'lucide-react';
 import { FOUNDERS, PROCESS_STEPS } from '../data/portfolioData';
+import { DEFAULT_SITE_CONFIG, sanitizeHttpUrl, type SiteConfigData } from '../types/cms';
 import RevealBlock from './RevealBlock';
 
 interface AboutSectionProps {
-  founderPhotos: Record<string, string>;
-  onUploadPhoto: (founderId: string, file: File) => void;
+  siteConfig?: SiteConfigData;
 }
 
-export function AboutSection({ founderPhotos, onUploadPhoto }: AboutSectionProps) {
-  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+export function AboutSection({ siteConfig = DEFAULT_SITE_CONFIG }: AboutSectionProps) {
 
   return (
     <section
@@ -37,39 +36,25 @@ export function AboutSection({ founderPhotos, onUploadPhoto }: AboutSectionProps
         {/* 2-Column Team Profiles featuring portrait placeholder frames */}
         <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-2">
           {FOUNDERS.map((founder, idx) => {
-            const portraitSrc = founderPhotos[founder.id] || founder.image;
+            const overrideUrl =
+              founder.id === 'zaviyaar'
+                ? sanitizeHttpUrl(siteConfig.zaviyaarPhotoUrl)
+                : founder.id === 'hassan'
+                  ? sanitizeHttpUrl(siteConfig.hassanPhotoUrl)
+                  : '';
+            const portraitSrc = overrideUrl || founder.image;
 
             return (
               <RevealBlock key={founder.id} delayMs={idx * 70}>
                 <article className="group flex h-full flex-col justify-between rounded-2xl border border-[#1C1917]/10 bg-[#E8E4E0]/55 p-6 transition-colors duration-300 dark:border-[#F0ECE6]/10 dark:bg-[#24211F] sm:p-8">
                   <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-12">
                     <div className="sm:col-span-5">
-                      <input
-                        ref={(el) => {
-                          fileInputRefs.current[founder.id] = el;
-                        }}
-                        type="file"
-                        accept="image/*"
-                        className="sr-only"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) onUploadPhoto(founder.id, file);
-                        }}
-                      />
                       <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-[#DFD9D2]/60 dark:bg-[#1D1B1A]">
                         <img
                           src={portraitSrc}
                           alt={founder.imageAlt}
                           className="h-full w-full object-cover object-top"
                         />
-                        <button
-                          type="button"
-                          onClick={() => fileInputRefs.current[founder.id]?.click()}
-                          className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-md bg-[#1C1917]/75 px-2.5 py-1 text-[11px] font-medium text-[#F7F4F0] opacity-0 backdrop-blur-sm transition-opacity duration-200 hover:bg-[#A4552C] focus-visible:opacity-100 group-hover:opacity-100 cursor-pointer"
-                        >
-                          <ImagePlus className="h-3 w-3" aria-hidden="true" />
-                          Change
-                        </button>
                       </div>
                     </div>
 

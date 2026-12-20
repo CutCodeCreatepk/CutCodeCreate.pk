@@ -44,7 +44,7 @@ import {
   googleProvider,
   handleFirestoreError,
 } from '../firebase';
-import { BRAND, SERVICE_OPTIONS, type ServiceCategory } from '../data/portfolioData';
+import { BRAND, FOUNDERS, SERVICE_OPTIONS, type ServiceCategory } from '../data/portfolioData';
 import {
   DEFAULT_SITE_CONFIG,
   getAuthErrorMessage,
@@ -55,7 +55,7 @@ import {
   type SiteConfigData,
 } from '../types/cms';
 
-type AdminTab = 'reviews' | 'projects' | 'settings';
+type AdminTab = 'reviews' | 'projects' | 'photos' | 'settings';
 
 interface AdminDashboardProps {
   onExit: () => void;
@@ -260,6 +260,8 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
             statProjects: String(data.statProjects ?? DEFAULT_SITE_CONFIG.statProjects),
             statClients: String(data.statClients ?? DEFAULT_SITE_CONFIG.statClients),
             statResponse: String(data.statResponse ?? DEFAULT_SITE_CONFIG.statResponse),
+            zaviyaarPhotoUrl: String(data.zaviyaarPhotoUrl ?? DEFAULT_SITE_CONFIG.zaviyaarPhotoUrl),
+            hassanPhotoUrl: String(data.hassanPhotoUrl ?? DEFAULT_SITE_CONFIG.hassanPhotoUrl),
           });
         }
       },
@@ -491,12 +493,25 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
 
     const whatsappUrl = sanitizeHttpUrl(siteForm.whatsappUrl);
     const instagramUrl = sanitizeHttpUrl(siteForm.instagramUrl);
+    const rawZaviyaarPhoto = siteForm.zaviyaarPhotoUrl.trim();
+    const rawHassanPhoto = siteForm.hassanPhotoUrl.trim();
+    const zaviyaarPhotoUrl = rawZaviyaarPhoto ? sanitizeHttpUrl(rawZaviyaarPhoto) : '';
+    const hassanPhotoUrl = rawHassanPhoto ? sanitizeHttpUrl(rawHassanPhoto) : '';
+
     if (!whatsappUrl) {
       setSiteError('WhatsApp URL must start with https:// or http://.');
       return;
     }
     if (!instagramUrl) {
       setSiteError('Instagram URL must start with https:// or http://.');
+      return;
+    }
+    if (rawZaviyaarPhoto && !zaviyaarPhotoUrl) {
+      setSiteError("Zaviyaar's photo URL must start with https:// or http:// (or leave blank for default).");
+      return;
+    }
+    if (rawHassanPhoto && !hassanPhotoUrl) {
+      setSiteError("Hassan's photo URL must start with https:// or http:// (or leave blank for default).");
       return;
     }
     if (siteForm.intro.trim().length < 10) {
@@ -519,6 +534,8 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
         statProjects: siteForm.statProjects.trim(),
         statClients: siteForm.statClients.trim(),
         statResponse: siteForm.statResponse.trim(),
+        zaviyaarPhotoUrl,
+        hassanPhotoUrl,
         updatedAt: serverTimestamp(),
       });
       setSiteNotice('Site content saved! Changes are live on the public website.');
@@ -676,6 +693,7 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
                   [
                     { id: 'reviews', label: `Reviews (${reviewCounts.pending} pending)` },
                     { id: 'projects', label: `Projects (${projects.length})` },
+                    { id: 'photos', label: 'Team Photos' },
                     { id: 'settings', label: 'Site Content' },
                   ] as const
                 ).map((tab) => {
@@ -1344,6 +1362,124 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
                     className="inline-flex min-h-[44px] items-center rounded-lg border border-[#A292B8]/22 px-4 py-2 text-[13px] text-[#C6BCD4] hover:bg-[#29213D] cursor-pointer"
                   >
                     Reset Fields to Default
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* TAB 4: TEAM PHOTOS (DEDICATED) */}
+            {activeTab === 'photos' && (
+              <form
+                onSubmit={handleSaveSiteConfig}
+                className="mt-8 max-w-4xl rounded-2xl border border-[#A292B8]/22 bg-gradient-to-br from-[#171321] to-[#29213D] p-6 sm:p-8 space-y-6"
+              >
+                <div>
+                  <h2 className="text-[20px] font-semibold text-[#F5F2F8]">
+                    Team Portraits (Zaviyaar &amp; Hassan)
+                  </h2>
+                  <p className="mt-1.5 text-[13.5px] leading-[1.6] text-[#E6E0EE]/75">
+                    Public visitors cannot change these photos anymore. Paste a direct image URL
+                    (<span className="font-mono text-[#C6BCD4]">https://...</span>) and click{' '}
+                    <strong className="font-semibold text-[#F5F2F8]">Save Team Photos</strong> to
+                    update both the Hero and About sections live for everyone.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  {FOUNDERS.map((founder) => {
+                    const isZaviyaar = founder.id === 'zaviyaar';
+                    const fieldVal = isZaviyaar
+                      ? siteForm.zaviyaarPhotoUrl
+                      : siteForm.hassanPhotoUrl;
+                    const previewUrl = sanitizeHttpUrl(fieldVal) || founder.image;
+                    const fieldId = `tab-photo-${founder.id}`;
+
+                    return (
+                      <div
+                        key={founder.id}
+                        className="flex flex-col rounded-2xl border border-[#A292B8]/20 bg-[#110E19]/80 p-5"
+                      >
+                        <div className="aspect-[4/5] w-full overflow-hidden rounded-xl border border-[#A292B8]/18 bg-[#171321]">
+                          <img
+                            src={previewUrl}
+                            alt={founder.name}
+                            className="h-full w-full object-cover object-top"
+                          />
+                        </div>
+
+                        <div className="mt-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-[16px] font-semibold text-[#F5F2F8]">
+                              {founder.name}
+                            </p>
+                            <span className="rounded-md bg-[#29213D] px-2 py-0.5 text-[11px] font-medium text-[#C6BCD4]">
+                              {fieldVal.trim() ? 'Custom URL' : 'Default'}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[12.5px] text-[#C6BCD4]/75">{founder.role}</p>
+                        </div>
+
+                        <label
+                          htmlFor={fieldId}
+                          className="mt-4 block text-[12.5px] font-medium text-[#ECE8F2]"
+                        >
+                          New Photo URL (https://...)
+                        </label>
+                        <input
+                          id={fieldId}
+                          type="url"
+                          maxLength={400}
+                          placeholder="https://... (leave blank for default)"
+                          value={fieldVal}
+                          onChange={(e) =>
+                            setSiteForm(
+                              isZaviyaar
+                                ? { ...siteForm, zaviyaarPhotoUrl: e.target.value }
+                                : { ...siteForm, hassanPhotoUrl: e.target.value },
+                            )
+                          }
+                          className="mt-1.5 h-11 w-full rounded-lg border border-[#A292B8]/25 bg-[#171321] px-3.5 text-[13.5px] text-[#F5F2F8] placeholder:text-[#A292B8]/45 focus:border-[#A292B8]/70 focus:outline-none"
+                        />
+
+                        {fieldVal.trim() && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSiteForm(
+                                isZaviyaar
+                                  ? { ...siteForm, zaviyaarPhotoUrl: '' }
+                                  : { ...siteForm, hassanPhotoUrl: '' },
+                              )
+                            }
+                            className="mt-2.5 self-start text-[12px] font-medium text-[#C6BCD4] underline underline-offset-2 hover:text-[#F5F2F8] cursor-pointer"
+                          >
+                            Reset to Default Portrait
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {siteError && (
+                  <p className="rounded-lg border border-[#F2B8C2]/30 bg-[#3B1822]/60 px-3.5 py-2.5 text-[13px] text-[#F2B8C2]">
+                    {siteError}
+                  </p>
+                )}
+                {siteNotice && (
+                  <p className="rounded-lg border border-[#A292B8]/30 bg-[#29213D] px-3.5 py-2.5 text-[13px] text-[#ECE8F2]">
+                    {siteNotice}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="submit"
+                    disabled={siteSaving}
+                    className="inline-flex min-h-[46px] items-center gap-2 rounded-lg bg-[#44315F] px-6 py-2.5 text-[14px] font-semibold text-[#F5F2F8] hover:bg-[#665080] disabled:opacity-60 cursor-pointer"
+                  >
+                    {siteSaving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    Save Team Photos
                   </button>
                 </div>
               </form>

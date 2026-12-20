@@ -1,19 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDownRight, ArrowRight, ImagePlus, X } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, X } from 'lucide-react';
 import { BRAND, DOOR_ITEMS, FOUNDERS, STATS, type DoorItem } from '../data/portfolioData';
-import { DEFAULT_SITE_CONFIG, type SiteConfigData } from '../types/cms';
+import { DEFAULT_SITE_CONFIG, sanitizeHttpUrl, type SiteConfigData } from '../types/cms';
 import PortraitColorReveal from './PortraitColorReveal';
 
 interface DoorWallHeroProps {
-  founderPhotos: Record<string, string>;
-  onUploadPhoto: (founderId: string, file: File) => void;
   onOpenHire: () => void;
   siteConfig?: SiteConfigData;
 }
 
 export default function DoorWallHero({
-  founderPhotos,
-  onUploadPhoto,
   onOpenHire,
   siteConfig = DEFAULT_SITE_CONFIG,
 }: DoorWallHeroProps) {
@@ -21,7 +17,6 @@ export default function DoorWallHero({
   const [pinnedDoorId, setPinnedDoorId] = useState<string | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const doorWallRef = useRef<HTMLDivElement | null>(null);
-  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const activeDoorId = pinnedDoorId ?? hoveredDoorId;
   const activeDoor = DOOR_ITEMS.find((door) => door.id === activeDoorId) ?? null;
@@ -149,7 +144,13 @@ export default function DoorWallHero({
           <div className="lg:col-span-7">
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               {FOUNDERS.map((founder, idx) => {
-                const portraitSrc = founderPhotos[founder.id] || founder.image;
+                const overrideUrl =
+                  founder.id === 'zaviyaar'
+                    ? sanitizeHttpUrl(siteConfig.zaviyaarPhotoUrl)
+                    : founder.id === 'hassan'
+                      ? sanitizeHttpUrl(siteConfig.hassanPhotoUrl)
+                      : '';
+                const portraitSrc = overrideUrl || founder.image;
 
                 return (
                   <article
@@ -158,19 +159,6 @@ export default function DoorWallHero({
                       idx === 0 ? 'animate-hero-enter-delay-1' : 'animate-hero-enter-delay-2'
                     }`}
                   >
-                    <input
-                      ref={(el) => {
-                        fileInputRefs.current[founder.id] = el;
-                      }}
-                      type="file"
-                      accept="image/*"
-                      className="sr-only"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) onUploadPhoto(founder.id, file);
-                      }}
-                    />
-
                     <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-[#DFD9D2]/50 dark:bg-[#24211F]">
                       <PortraitColorReveal
                         src={portraitSrc}
@@ -179,15 +167,6 @@ export default function DoorWallHero({
                         objectPosition="top"
                         brushRadius={98}
                       />
-
-                      <button
-                        type="button"
-                        onClick={() => fileInputRefs.current[founder.id]?.click()}
-                        className="absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 rounded-md bg-[#1C1917]/75 px-2.5 py-1.5 text-[11px] font-medium text-[#F7F4F0] opacity-0 backdrop-blur-sm transition-opacity duration-200 hover:bg-[#A4552C] focus-visible:opacity-100 group-hover:opacity-100 cursor-pointer"
-                      >
-                        <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
-                        Change Photo
-                      </button>
                     </div>
 
                     <div className="mt-4 flex items-start justify-between gap-3 px-1 pb-1">

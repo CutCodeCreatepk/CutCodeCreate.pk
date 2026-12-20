@@ -50,7 +50,6 @@ export default function App() {
   const [hireModalOpen, setHireModalOpen] = useState(false);
   const [prefilledService, setPrefilledService] = useState<string | undefined>(undefined);
   const [cursorGlow, setCursorGlow] = useState({ x: -400, y: -400 });
-  const [founderPhotos, setFounderPhotos] = useState<Record<string, string>>({});
   const [isDark, setIsDark] = useState<boolean>(true);
 
   // Sync #admin route with URL hash
@@ -162,6 +161,8 @@ export default function App() {
           statProjects: String(data.statProjects ?? DEFAULT_SITE_CONFIG.statProjects),
           statClients: String(data.statClients ?? DEFAULT_SITE_CONFIG.statClients),
           statResponse: String(data.statResponse ?? DEFAULT_SITE_CONFIG.statResponse),
+          zaviyaarPhotoUrl: String(data.zaviyaarPhotoUrl ?? DEFAULT_SITE_CONFIG.zaviyaarPhotoUrl),
+          hassanPhotoUrl: String(data.hassanPhotoUrl ?? DEFAULT_SITE_CONFIG.hassanPhotoUrl),
         });
       },
       (error) => {
@@ -203,16 +204,6 @@ export default function App() {
   const handleOpenHire = (service?: string) => {
     setPrefilledService(service);
     setHireModalOpen(true);
-  };
-
-  const handleUploadPhoto = (founderId: string, file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setFounderPhotos((prev) => ({ ...prev, [founderId]: reader.result as string }));
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleCloseLightbox = () => {
@@ -282,13 +273,11 @@ export default function App() {
 
       <main>
         <DoorWallHero
-          founderPhotos={founderPhotos}
-          onUploadPhoto={handleUploadPhoto}
           onOpenHire={() => handleOpenHire()}
           siteConfig={siteConfig}
         />
 
-        <AboutSection founderPhotos={founderPhotos} onUploadPhoto={handleUploadPhoto} />
+        <AboutSection siteConfig={siteConfig} />
 
         <AbilityCardsSection />
 

@@ -140,6 +140,8 @@
         "statProjects": { "type": "string", "minLength": 1, "maxLength": 20 },
         "statClients": { "type": "string", "minLength": 1, "maxLength": 20 },
         "statResponse": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "zaviyaarPhotoUrl": { "type": "string", "maxLength": 400 },
+        "hassanPhotoUrl": { "type": "string", "maxLength": 400 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
@@ -155,6 +157,8 @@
         "statProjects",
         "statClients",
         "statResponse",
+        "zaviyaarPhotoUrl",
+        "hassanPhotoUrl",
         "updatedAt"
       ]
     },

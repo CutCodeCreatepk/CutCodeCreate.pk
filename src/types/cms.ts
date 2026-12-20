@@ -41,6 +41,8 @@ export interface SiteConfigData {
   statProjects: string;
   statClients: string;
   statResponse: string;
+  zaviyaarPhotoUrl: string;
+  hassanPhotoUrl: string;
 }
 
 export const DEFAULT_SITE_CONFIG: SiteConfigData = {
@@ -56,6 +58,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfigData = {
   statProjects: 'TBD',
   statClients: 'TBD',
   statResponse: 'TBD',
+  zaviyaarPhotoUrl: '',
+  hassanPhotoUrl: '',
 };
 
 export function sanitizeHttpUrl(raw: string): string {
