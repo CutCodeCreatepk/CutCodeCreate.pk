@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
+  Archive,
   ArrowLeft,
   Check,
   Clock,
   ExternalLink,
   FolderPlus,
   Globe,
+  Inbox,
   Loader2,
   LogIn,
   LogOut,
+  Mail,
+  MessageCircle,
   Pencil,
   ShieldCheck,
   Star,
@@ -49,13 +53,15 @@ import {
   DEFAULT_SITE_CONFIG,
   getAuthErrorMessage,
   sanitizeHttpUrl,
+  type InquiryRecord,
+  type InquiryStatus,
   type ProjectRecord,
   type ReviewRecord,
   type ReviewStatus,
   type SiteConfigData,
 } from '../types/cms';
 
-type AdminTab = 'reviews' | 'projects' | 'photos' | 'settings';
+type AdminTab = 'inquiries' | 'reviews' | 'projects' | 'photos' | 'settings';
 
 interface AdminDashboardProps {
   onExit: () => void;
@@ -74,8 +80,18 @@ function formatDate(timestamp: Timestamp | null): string {
   }
 }
 
+function buildClientWhatsappUrl(rawPhone: string, clientName: string): string | null {
+  const digits = rawPhone.replace(/\D/g, '');
+  if (digits.length < 7) return null;
+  const normalized = digits.startsWith('03') && digits.length === 11
+    ? `92${digits.slice(1)}`
+    : digits;
+  const greeting = `Hi ${clientName.split(' ')[0] || 'there'}, thanks for reaching out to CutCodeCreate.pk! Regarding your project inquiry: `;
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(greeting)}`;
+}
+
 export default function AdminDashboard({ onExit }: AdminDashboardProps) {
-  const [activeTab, setActiveTab] = useState<AdminTab>('reviews');
+  const [activeTab, setActiveTab] = useState<AdminTab>('inquiries');
 
   // Auth state
   const [authReady, setAuthReady] = useState(false);
@@ -84,6 +100,13 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
   const [checkingAdmin, setCheckingAdmin] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+
+  // Inquiries state
+  const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
+  const [inquiryFilter, setInquiryFilter] = useState<InquiryStatus>('new');
+  const [inquiryError, setInquiryError] = useState<string | null>(null);
+  const [inquiryBusyId, setInquiryBusyId] = useState<string | null>(null);
+  const [confirmDeleteInquiryId, setConfirmDeleteInquiryId] = useState<string | null>(null);
 
   // Reviews state
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
@@ -161,6 +184,47 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
       active = false;
     };
   }, [authReady, user]);
+
+  // Live inquiries queue for admin
+  useEffect(() => {
+    if (!authReady || !isAdmin) return;
+    const q = query(collection(db, 'inquiries'), orderBy('createdAt', 'desc'), limit(100));
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setInquiries(
+          snap.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              name: String(data.name ?? ''),
+              email: String(data.email ?? ''),
+              phone: String(data.phone ?? ''),
+              company: String(data.company ?? ''),
+              services: Array.isArray(data.services)
+                ? data.services.map((item) => String(item))
+                : [],
+              budget: String(data.budget ?? ''),
+              message: String(data.message ?? ''),
+              status: (data.status as InquiryStatus) ?? 'new',
+              createdAt: (data.createdAt as Timestamp | null) ?? null,
+              updatedAt: (data.updatedAt as Timestamp | null) ?? null,
+            };
+          }),
+        );
+        setInquiryError(null);
+      },
+      (error) => {
+        setInquiryError('Could not load inquiries.');
+        try {
+          handleFirestoreError(error, OperationType.LIST, 'inquiries');
+        } catch {
+          // logged
+        }
+      },
+    );
+    return unsub;
+  }, [authReady, isAdmin]);
 
   // Live reviews queue for admin
   useEffect(() => {
@@ -276,6 +340,23 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
     return unsub;
   }, [authReady, isAdmin]);
 
+  const inquiryCounts = useMemo(
+    () =>
+      inquiries.reduce(
+        (acc, item) => {
+          acc[item.status] = (acc[item.status] || 0) + 1;
+          return acc;
+        },
+        { new: 0, replied: 0, archived: 0 } as Record<InquiryStatus, number>,
+      ),
+    [inquiries],
+  );
+
+  const visibleInquiries = useMemo(
+    () => inquiries.filter((item) => item.status === inquiryFilter),
+    [inquiries, inquiryFilter],
+  );
+
   const reviewCounts = useMemo(
     () =>
       reviews.reduce(
@@ -309,12 +390,52 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
     setAuthBusy(true);
     try {
       await signOut(auth);
+      setInquiries([]);
       setReviews([]);
       setProjects([]);
+      setConfirmDeleteInquiryId(null);
       setConfirmDeleteReviewId(null);
       setConfirmDeleteProjectId(null);
     } finally {
       setAuthBusy(false);
+    }
+  };
+
+  const handleUpdateInquiryStatus = async (id: string, status: InquiryStatus) => {
+    setInquiryBusyId(id);
+    setInquiryError(null);
+    try {
+      await updateDoc(doc(db, 'inquiries', id), {
+        status,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      setInquiryError('Could not update inquiry status.');
+      try {
+        handleFirestoreError(error, OperationType.UPDATE, `inquiries/${id}`);
+      } catch {
+        // logged
+      }
+    } finally {
+      setInquiryBusyId(null);
+    }
+  };
+
+  const handleDeleteInquiry = async (id: string) => {
+    setInquiryBusyId(id);
+    setInquiryError(null);
+    try {
+      await deleteDoc(doc(db, 'inquiries', id));
+      setConfirmDeleteInquiryId(null);
+    } catch (error) {
+      setInquiryError('Could not delete inquiry.');
+      try {
+        handleFirestoreError(error, OperationType.DELETE, `inquiries/${id}`);
+      } catch {
+        // logged
+      }
+    } finally {
+      setInquiryBusyId(null);
     }
   };
 
@@ -691,6 +812,7 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
               <div className="flex flex-wrap items-center gap-2">
                 {(
                   [
+                    { id: 'inquiries', label: `Inquiries (${inquiryCounts.new} new)` },
                     { id: 'reviews', label: `Reviews (${reviewCounts.pending} pending)` },
                     { id: 'projects', label: `Projects (${projects.length})` },
                     { id: 'photos', label: 'Team Photos' },
@@ -715,6 +837,200 @@ export default function AdminDashboard({ onExit }: AdminDashboardProps) {
                 })}
               </div>
             </div>
+
+            {/* TAB 0: CLIENT INQUIRIES */}
+            {activeTab === 'inquiries' && (
+              <div className="mt-8">
+                {inquiryError && (
+                  <p className="mb-4 rounded-lg border border-[#F2B8C2]/30 bg-[#3B1822]/60 px-4 py-2.5 text-[13px] text-[#F2B8C2]">
+                    {inquiryError}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {(['new', 'replied', 'archived'] as InquiryStatus[]).map((status) => {
+                    const active = inquiryFilter === status;
+                    const label = status.charAt(0).toUpperCase() + status.slice(1);
+                    return (
+                      <button
+                        key={status}
+                        type="button"
+                        onClick={() => {
+                          setInquiryFilter(status);
+                          setConfirmDeleteInquiryId(null);
+                        }}
+                        className={`inline-flex min-h-[38px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'border border-[#A292B8]/35 bg-[#29213D] text-[#F5F2F8]'
+                            : 'bg-[#171321] text-[#E6E0EE]/68 hover:text-[#F5F2F8]'
+                        }`}
+                      >
+                        {label}
+                        <span className="font-mono text-[11px] tabular-nums text-[#C6BCD4]">
+                          {inquiryCounts[status]}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {visibleInquiries.length === 0 ? (
+                  <div className="mt-6 flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#A292B8]/16 bg-[#171321] p-12 text-center text-[14px] text-[#E6E0EE]/70">
+                    <Inbox className="h-6 w-6 text-[#C6BCD4]/55" aria-hidden="true" />
+                    <p>No {inquiryFilter} inquiries right now.</p>
+                  </div>
+                ) : (
+                  <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
+                    {visibleInquiries.map((inquiry) => {
+                      const busy = inquiryBusyId === inquiry.id;
+                      const confirming = confirmDeleteInquiryId === inquiry.id;
+                      const waUrl = inquiry.phone
+                        ? buildClientWhatsappUrl(inquiry.phone, inquiry.name)
+                        : null;
+                      const emailHref = `mailto:${inquiry.email}?subject=${encodeURIComponent(
+                        `Re: Your Project Inquiry — ${BRAND.name}`,
+                      )}`;
+
+                      return (
+                        <article
+                          key={inquiry.id}
+                          className="flex flex-col justify-between rounded-2xl border border-[#A292B8]/20 bg-gradient-to-br from-[#171321] to-[#29213D] p-5"
+                        >
+                          <div>
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="text-[16px] font-semibold text-[#F5F2F8]">
+                                  {inquiry.name}
+                                </p>
+                                <p className="mt-0.5 text-[12px] text-[#C6BCD4]/80 break-all">
+                                  {inquiry.email}
+                                  {inquiry.phone ? ` · ${inquiry.phone}` : ''}
+                                </p>
+                                {inquiry.company && (
+                                  <p className="mt-0.5 text-[12px] text-[#E6E0EE]/62 break-all">
+                                    {inquiry.company}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="text-right shrink-0">
+                                <span className="inline-block rounded-md border border-[#A292B8]/25 bg-[#171321] px-2.5 py-1 text-[11.5px] font-medium text-[#E6E0EE]">
+                                  {inquiry.budget}
+                                </span>
+                                <p className="mt-1 text-[11px] text-[#E6E0EE]/55">
+                                  {formatDate(inquiry.createdAt)}
+                                </p>
+                              </div>
+                            </div>
+
+                            {inquiry.services.length > 0 && (
+                              <div className="mt-3 flex flex-wrap gap-1.5">
+                                {inquiry.services.map((service) => (
+                                  <span
+                                    key={service}
+                                    className="rounded-md bg-[#44315F]/55 px-2.5 py-0.5 text-[11.5px] font-medium text-[#ECE8F2]"
+                                  >
+                                    {service}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
+                            <p className="mt-3.5 rounded-xl border border-[#A292B8]/12 bg-[#110E19]/65 p-3.5 text-[13.5px] leading-[1.6] text-[#E6E0EE]/90 whitespace-pre-wrap">
+                              {inquiry.message}
+                            </p>
+                          </div>
+
+                          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#A292B8]/14 pt-3.5">
+                            <a
+                              href={emailHref}
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[#44315F] px-3 py-1.5 text-[12px] font-medium text-[#F5F2F8] hover:bg-[#665080]"
+                            >
+                              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                              Email
+                            </a>
+                            {waUrl && (
+                              <a
+                                href={waUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[#A292B8]/30 bg-[#171321] px-3 py-1.5 text-[12px] font-medium text-[#ECE8F2] hover:bg-[#29213D]"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                WhatsApp
+                              </a>
+                            )}
+
+                            {inquiry.status !== 'replied' && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleUpdateInquiryStatus(inquiry.id, 'replied')}
+                                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[#A292B8]/25 px-3 py-1.5 text-[12px] font-medium text-[#E6E0EE] hover:bg-[#171321] disabled:opacity-60 cursor-pointer"
+                              >
+                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                Replied
+                              </button>
+                            )}
+                            {inquiry.status !== 'archived' && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleUpdateInquiryStatus(inquiry.id, 'archived')}
+                                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[#A292B8]/20 px-3 py-1.5 text-[12px] font-medium text-[#C6BCD4] hover:bg-[#171321] disabled:opacity-60 cursor-pointer"
+                              >
+                                <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                                Archive
+                              </button>
+                            )}
+                            {inquiry.status !== 'new' && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleUpdateInquiryStatus(inquiry.id, 'new')}
+                                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[#A292B8]/20 px-3 py-1.5 text-[12px] font-medium text-[#C6BCD4] hover:bg-[#171321] disabled:opacity-60 cursor-pointer"
+                              >
+                                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                                Reopen
+                              </button>
+                            )}
+
+                            {confirming ? (
+                              <div className="ml-auto flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => handleDeleteInquiry(inquiry.id)}
+                                  className="min-h-[36px] rounded-md bg-[#6B2638] px-2.5 text-[12px] font-medium text-[#FAF2F4] hover:bg-[#823247] cursor-pointer"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteInquiryId(null)}
+                                  className="min-h-[36px] rounded-md border border-[#A292B8]/20 px-2.5 text-[12px] text-[#E6E0EE]/75 cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => setConfirmDeleteInquiryId(inquiry.id)}
+                                className="ml-auto inline-flex min-h-[36px] items-center gap-1 rounded-md px-2.5 text-[12px] text-[#E6E0EE]/62 hover:bg-[#3B1822]/70 hover:text-[#F2B8C2] cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                Delete
+                              </button>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* TAB 1: REVIEWS MODERATION */}
             {activeTab === 'reviews' && (

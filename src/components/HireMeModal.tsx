@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Check, Loader2, Mail, MessageCircle, Send, X } from 'lucide-react';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { BRAND, BUDGET_OPTIONS, SERVICE_OPTIONS } from '../data/portfolioData';
+import { OperationType, db, handleFirestoreError } from '../firebase';
+import { INQUIRY_LIMITS } from '../types/cms';
 
 interface HireMeFormProps {
   initialService?: string;
@@ -43,11 +46,27 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (submitting) return;
-    if (!name.trim()) {
-      setError('Please enter your name so we know who to reply to.');
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+    const cleanPhone = phone.trim().slice(0, INQUIRY_LIMITS.phoneMax);
+    const cleanCompany = company.trim().slice(0, INQUIRY_LIMITS.companyMax);
+    const cleanBudget = displayBudget.trim().slice(0, INQUIRY_LIMITS.budgetMax);
+    const cleanMessage = message.trim();
+    const cleanServices = selectedServices
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .slice(0, INQUIRY_LIMITS.servicesMax);
+
+    if (cleanName.length < INQUIRY_LIMITS.nameMin || cleanName.length > INQUIRY_LIMITS.nameMax) {
+      setError(`Please enter your name (${INQUIRY_LIMITS.nameMin}–${INQUIRY_LIMITS.nameMax} characters).`);
       return;
     }
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (
+      cleanEmail.length < INQUIRY_LIMITS.emailMin ||
+      cleanEmail.length > INQUIRY_LIMITS.emailMax ||
+      !INQUIRY_LIMITS.emailPattern.test(cleanEmail)
+    ) {
       setError('Please enter a valid email address.');
       return;
     }
@@ -55,49 +74,43 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
       setError('Please enter your custom budget estimate or switch back to a preset tier.');
       return;
     }
-    if (message.trim().length < 10) {
-      setError('Please share a short note about your project (at least 10 characters).');
+    if (
+      cleanMessage.length < INQUIRY_LIMITS.messageMin ||
+      cleanMessage.length > INQUIRY_LIMITS.messageMax
+    ) {
+      setError(
+        `Please share a short note about your project (${INQUIRY_LIMITS.messageMin}–${INQUIRY_LIMITS.messageMax} characters).`,
+      );
       return;
     }
 
     setError('');
     setSubmitting(true);
 
-    const servicesText = selectedServices.join(', ') || 'a new project';
-
     try {
-      const payload = new URLSearchParams({
-        'form-name': 'contact',
-        'bot-field': '',
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim() || 'Not provided',
-        company: company.trim() || 'Not provided',
-        services: servicesText,
-        budget: displayBudget,
-        message: message.trim(),
+      await addDoc(collection(db, 'inquiries'), {
+        name: cleanName,
+        email: cleanEmail,
+        phone: cleanPhone,
+        company: cleanCompany,
+        services: cleanServices,
+        budget: cleanBudget,
+        message: cleanMessage,
+        status: 'new',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
       });
-
-      const response = await fetch('/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: payload.toString(),
-      });
-
-      if (!response.ok) {
-        setError(
-          'Could not submit the form automatically from this preview. Please try on our live site or reach us directly via WhatsApp or Email.',
-        );
-        return;
-      }
 
       setSubmitted(true);
-    } catch {
+    } catch (err) {
       setError(
-        'Connection error while sending. Please check your internet or contact us directly via WhatsApp or Email.',
+        'Could not send your inquiry right now. Please try again or reach us directly via WhatsApp or Email.',
       );
+      try {
+        handleFirestoreError(err, OperationType.CREATE, 'inquiries');
+      } catch {
+        // Error already logged with structured context
+      }
     } finally {
       setSubmitting(false);
     }
@@ -191,20 +204,10 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
 
   return (
     <form
-      name="contact"
-      method="POST"
-      data-netlify="true"
-      data-netlify-honeypot="bot-field"
       onSubmit={handleSubmit}
       noValidate
       className="space-y-5"
     >
-      <input type="hidden" name="form-name" value="contact" />
-      <p className="hidden">
-        <label>
-          Don&apos;t fill this out if you&apos;re human: <input name="bot-field" />
-        </label>
-      </p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label
@@ -216,6 +219,7 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
           <input
             id={`${compact ? 'modal' : 'inline'}-name`}
             type="text"
+            maxLength={INQUIRY_LIMITS.nameMax}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Your name"
@@ -232,6 +236,7 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
           <input
             id={`${compact ? 'modal' : 'inline'}-email`}
             type="email"
+            maxLength={INQUIRY_LIMITS.emailMax}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@company.com"
@@ -251,6 +256,7 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
           <input
             id={`${compact ? 'modal' : 'inline'}-phone`}
             type="tel"
+            maxLength={INQUIRY_LIMITS.phoneMax}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="+92 300 0000000"
@@ -267,6 +273,7 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
           <input
             id={`${compact ? 'modal' : 'inline'}-company`}
             type="text"
+            maxLength={INQUIRY_LIMITS.companyMax}
             value={company}
             onChange={(e) => setCompany(e.target.value)}
             placeholder="https://yourbrand.pk"
@@ -329,6 +336,7 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
         {budget === 'Custom Budget' && (
           <input
             type="text"
+            maxLength={INQUIRY_LIMITS.budgetMax - 10}
             value={customBudget}
             onChange={(e) => setCustomBudget(e.target.value)}
             placeholder="Enter your custom budget (e.g., PKR or USD)"
@@ -348,6 +356,7 @@ export function HireMeForm({ initialService, compact = false, onSuccessDone }: H
         <textarea
           id={`${compact ? 'modal' : 'inline'}-message`}
           rows={compact ? 3 : 4}
+          maxLength={INQUIRY_LIMITS.messageMax}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Tell us about your project idea, timeline, and goals..."

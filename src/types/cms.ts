@@ -13,6 +13,37 @@ export interface ReviewRecord {
   updatedAt: Timestamp | null;
 }
 
+export type InquiryStatus = 'new' | 'replied' | 'archived';
+
+export interface InquiryRecord {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  company: string;
+  services: string[];
+  budget: string;
+  message: string;
+  status: InquiryStatus;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export const INQUIRY_LIMITS = {
+  nameMin: 2,
+  nameMax: 80,
+  emailMin: 5,
+  emailMax: 120,
+  emailPattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+  phoneMax: 40,
+  companyMax: 160,
+  servicesMax: 8,
+  budgetMin: 2,
+  budgetMax: 80,
+  messageMin: 10,
+  messageMax: 2000,
+} as const;
+
 export interface ProjectRecord {
   id: string;
   title: string;

@@ -179,6 +179,79 @@
         }
       },
       "required": ["role", "createdAt"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "A project inquiry submitted via the Contact / Hire Us form. Contains client PII; readable, updatable, and deletable only by verified admins.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Client full name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "description": "Client email address.",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional phone or WhatsApp number (empty string when omitted).",
+          "maxLength": 40
+        },
+        "company": {
+          "type": "string",
+          "description": "Optional brand name or website URL (empty string when omitted).",
+          "maxLength": 160
+        },
+        "services": {
+          "type": "array",
+          "description": "Selected service categories (up to 8 strings)."
+        },
+        "budget": {
+          "type": "string",
+          "description": "Selected budget tier or custom budget string.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "message": {
+          "type": "string",
+          "description": "Project brief and details.",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "description": "Admin triage status.",
+          "enum": ["new", "replied", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when submitted (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "phone",
+        "company",
+        "services",
+        "budget",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -193,6 +266,10 @@
     "/site_config/{configId}": {
       "schema": { "$ref": "#/entities/SiteConfig" },
       "description": "Public studio copy, contact info, and stats (single document 'main'). Publicly readable; only verified admins can create or update."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Project inquiries submitted from the public Hire Us / Contact form. Public create strictly requires status='new'. All reads, lists, status updates, and deletes are strictly restricted to verified admins to protect client PII."
     },
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },

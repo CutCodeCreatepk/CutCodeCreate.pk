@@ -148,6 +148,43 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+          'name', 'email', 'phone', 'company',
+          'services', 'budget', 'message', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'email', 'phone', 'company',
+          'services', 'budget', 'message', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string &&
+        data.name.size() >= 2 &&
+        data.name.size() <= 80 &&
+        data.email is string &&
+        data.email.size() >= 5 &&
+        data.email.size() <= 120 &&
+        data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        data.phone is string &&
+        data.phone.size() <= 40 &&
+        data.company is string &&
+        data.company.size() <= 160 &&
+        data.services is list &&
+        data.services.size() <= 8 &&
+        (data.services.size() == 0 || data.services[0] is string) &&
+        data.budget is string &&
+        data.budget.size() >= 2 &&
+        data.budget.size() <= 80 &&
+        data.message is string &&
+        data.message.size() >= 10 &&
+        data.message.size() <= 2000 &&
+        data.status is string &&
+        data.status in ['new', 'replied', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // --- Collection: /reviews/{reviewId} ---
     match /reviews/{reviewId} {
       allow get: if isValidId(reviewId) && (
@@ -222,6 +259,37 @@ service cloud.firestore {
         incoming().updatedAt == request.time;
 
       allow delete: if false;
+    }
+
+    // --- Collection: /inquiries/{inquiryId} ---
+    match /inquiries/{inquiryId} {
+      allow get: if isSignedIn() && isValidId(inquiryId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        incoming().name == existing().name &&
+        incoming().email == existing().email &&
+        incoming().phone == existing().phone &&
+        incoming().company == existing().company &&
+        incoming().services == existing().services &&
+        incoming().budget == existing().budget &&
+        incoming().message == existing().message &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isSignedIn() &&
+        isValidId(inquiryId) &&
+        isAdmin();
     }
 
     // --- Collection: /admins/{adminId} ---
