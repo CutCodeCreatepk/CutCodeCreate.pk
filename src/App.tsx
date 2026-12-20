@@ -62,6 +62,13 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  // Keep distinct browser tab title on Admin Studio while sharing the CutCodeCreate favicon
+  useEffect(() => {
+    document.title = isAdminRoute
+      ? 'Admin Studio — CutCodeCreate.pk'
+      : 'CutCodeCreate.pk — We Design. We Create. We Make It Happen.';
+  }, [isAdminRoute]);
+
   // Sync dark mode class
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
