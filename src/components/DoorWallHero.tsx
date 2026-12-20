@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowDownRight, ArrowRight, X } from 'lucide-react';
 import { BRAND, DOOR_ITEMS, FOUNDERS, STATS, type DoorItem } from '../data/portfolioData';
 import { DEFAULT_SITE_CONFIG, sanitizeHttpUrl, type SiteConfigData } from '../types/cms';
@@ -6,20 +6,38 @@ import PortraitColorReveal from './PortraitColorReveal';
 
 interface DoorWallHeroProps {
   onOpenHire: () => void;
+  onEnterDoor: (door: DoorItem) => void;
   siteConfig?: SiteConfigData;
+}
+
+interface PortalState {
+  door: DoorItem;
+  dx: number;
+  dy: number;
+  width: number;
+  height: number;
+  scale: number;
 }
 
 export default function DoorWallHero({
   onOpenHire,
+  onEnterDoor,
   siteConfig = DEFAULT_SITE_CONFIG,
 }: DoorWallHeroProps) {
   const [hoveredDoorId, setHoveredDoorId] = useState<string | null>(null);
   const [pinnedDoorId, setPinnedDoorId] = useState<string | null>(null);
+  const [enteringDoor, setEnteringDoor] = useState<PortalState | null>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const enterTimerRef = useRef<number | null>(null);
+  const previewOpenedAtRef = useRef<number>(0);
+  const lastOpenedDoorIdRef = useRef<string | null>(null);
+  const isTouchPointerRef = useRef<boolean>(false);
   const doorWallRef = useRef<HTMLDivElement | null>(null);
+  const doorButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  const activeDoorId = pinnedDoorId ?? hoveredDoorId;
-  const activeDoor = DOOR_ITEMS.find((door) => door.id === activeDoorId) ?? null;
+  const activeDoorId = enteringDoor?.door.id ?? pinnedDoorId ?? hoveredDoorId;
+  const activeDoorIndex = DOOR_ITEMS.findIndex((door) => door.id === activeDoorId);
+  const activeDoor = activeDoorIndex >= 0 ? DOOR_ITEMS[activeDoorIndex] : null;
 
   const clearCloseTimer = () => {
     if (closeTimerRef.current !== null) {
@@ -28,15 +46,23 @@ export default function DoorWallHero({
     }
   };
 
+  const clearEnterTimer = () => {
+    if (enterTimerRef.current !== null) {
+      window.clearTimeout(enterTimerRef.current);
+      enterTimerRef.current = null;
+    }
+  };
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !enteringDoor) {
         setHoveredDoorId(null);
         setPinnedDoorId(null);
       }
     };
 
     const handleClickOutside = (event: MouseEvent) => {
+      if (enteringDoor) return;
       if (doorWallRef.current && !doorWallRef.current.contains(event.target as Node)) {
         setPinnedDoorId(null);
       }
@@ -46,45 +72,118 @@ export default function DoorWallHero({
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
       clearCloseTimer();
+      clearEnterTimer();
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, []);
+  }, [enteringDoor]);
+
+  const markPreviewOpened = (doorId: string) => {
+    if (lastOpenedDoorIdRef.current !== doorId) {
+      lastOpenedDoorIdRef.current = doorId;
+      previewOpenedAtRef.current = performance.now();
+    }
+  };
 
   const handleDoorEnter = (doorId: string) => {
+    if (enteringDoor || isTouchPointerRef.current) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(hover: none) and (pointer: coarse)').matches
+    ) {
+      return;
+    }
     clearCloseTimer();
+    markPreviewOpened(doorId);
     setHoveredDoorId(doorId);
   };
 
   const handleDoorLeave = () => {
+    if (enteringDoor) return;
     clearCloseTimer();
     closeTimerRef.current = window.setTimeout(() => {
       setHoveredDoorId(null);
+      if (!pinnedDoorId) {
+        lastOpenedDoorIdRef.current = null;
+      }
     }, 150);
   };
 
-  const handleDoorClick = (door: DoorItem) => {
-    clearCloseTimer();
-    setPinnedDoorId((current) => (current === door.id ? null : door.id));
-  };
-
   const handleClosePreview = () => {
+    if (enteringDoor) return;
     clearCloseTimer();
     setPinnedDoorId(null);
     setHoveredDoorId(null);
+    lastOpenedDoorIdRef.current = null;
   };
 
-  const handleEnterDoor = (door: DoorItem) => {
-    handleClosePreview();
-    const section = document.getElementById(door.target);
-    if (section) {
-      setTimeout(() => {
-        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 90);
-    } else if (door.target === 'contact') {
-      setTimeout(() => {
-        onOpenHire();
-      }, 90);
+  const triggerCinematicEntry = (door: DoorItem) => {
+    if (enteringDoor) return;
+    clearCloseTimer();
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      setPinnedDoorId(null);
+      setHoveredDoorId(null);
+      lastOpenedDoorIdRef.current = null;
+      onEnterDoor(door);
+      return;
+    }
+
+    const buttonEl = doorButtonRefs.current[door.id];
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const rect = buttonEl?.getBoundingClientRect();
+
+    const width = rect ? rect.width : 200;
+    const height = rect ? rect.height : 320;
+    const dx = rect ? rect.left + rect.width / 2 - vw / 2 : 0;
+    const dy = rect ? rect.top + rect.height / 2 - vh / 2 : 0;
+    const scale = Math.max(vw / Math.max(width, 1), vh / Math.max(height, 1)) * 1.65;
+
+    setEnteringDoor({ door, dx, dy, width, height, scale });
+
+    enterTimerRef.current = window.setTimeout(() => {
+      setPinnedDoorId(null);
+      setHoveredDoorId(null);
+      lastOpenedDoorIdRef.current = null;
+      onEnterDoor(door);
+      setEnteringDoor(null);
+    }, 760);
+  };
+
+  const handleDoorClick = (door: DoorItem) => {
+    if (enteringDoor) return;
+    clearCloseTimer();
+
+    const isAlreadyOpen = activeDoorId === door.id;
+    const openDuration = performance.now() - previewOpenedAtRef.current;
+
+    // Second tap/click (or clicking an already-hovered open door on desktop) enters immediately
+    if (isAlreadyOpen && (pinnedDoorId === door.id || (!isTouchPointerRef.current && openDuration > 120))) {
+      triggerCinematicEntry(door);
+      return;
+    }
+
+    // First tap/click always opens & pins the preview
+    markPreviewOpened(door.id);
+    setPinnedDoorId(door.id);
+    setHoveredDoorId(door.id);
+
+    // Ensure the tapped door stays completely clear of the opposite-edge preview card on mobile
+    if (
+      typeof window !== 'undefined' &&
+      window.innerWidth < 1024 &&
+      doorButtonRefs.current[door.id]
+    ) {
+      const idx = DOOR_ITEMS.findIndex((item) => item.id === door.id);
+      doorButtonRefs.current[door.id]?.scrollIntoView({
+        behavior: 'smooth',
+        block: idx < 2 ? 'start' : 'end',
+      });
     }
   };
 
@@ -205,8 +304,9 @@ export default function DoorWallHero({
 
         {/* Full-Width Signature 4-Door Tall Architectural Wall with Connected Side Preview */}
         <div
+          id="door-wall"
           ref={doorWallRef}
-          className="relative mt-16 overflow-x-clip rounded-2xl border border-[#1C1917]/10 bg-[#DFD9D2]/85 px-4 pt-7 pb-0 transition-colors duration-300 dark:border-[#F0ECE6]/10 dark:bg-[#22201E] sm:mt-20 sm:px-10 sm:pt-12 lg:overflow-visible lg:px-14"
+          className="relative mt-16 scroll-mt-24 overflow-x-clip rounded-2xl border border-[#1C1917]/10 bg-[#DFD9D2]/85 px-4 pt-7 pb-0 transition-colors duration-300 dark:border-[#F0ECE6]/10 dark:bg-[#22201E] sm:mt-20 sm:px-10 sm:pt-12 lg:overflow-visible lg:px-14"
           aria-label="Interactive CutCodeCreate.pk room navigation"
           onMouseLeave={handleDoorLeave}
         >
@@ -221,12 +321,13 @@ export default function DoorWallHero({
 
           <div className="relative mb-6 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5C544D] dark:text-[#B0A79E] sm:mb-10 sm:text-[12px]">
             <span>The Door Wall</span>
-            <span>Hover or click a door to preview inside</span>
+            <span>Tap once to preview &middot; tap door again to enter</span>
           </div>
 
           <div className="relative grid grid-cols-2 items-end gap-x-4 gap-y-7 sm:grid-cols-2 sm:gap-10 lg:grid-cols-4 lg:gap-12">
             {DOOR_ITEMS.map((door, idx) => {
               const isOpen = activeDoorId === door.id;
+              const isEntering = enteringDoor?.door.id === door.id;
               const isDimmed = activeDoorId !== null && !isOpen;
               const openToRight = idx < 2;
 
@@ -236,7 +337,7 @@ export default function DoorWallHero({
                   className={`relative mx-auto w-full max-w-[144px] min-[390px]:max-w-[158px] sm:max-w-[232px] transition-opacity ${
                     activeDoorId ? 'duration-300' : 'duration-[240ms]'
                   } ${
-                    isOpen ? 'z-[60]' : 'z-10'
+                    isOpen ? 'z-[65]' : 'z-10'
                   } ${isDimmed ? 'opacity-45 lg:opacity-35' : 'opacity-100'}`}
                   onMouseEnter={() => handleDoorEnter(door.id)}
                 >
@@ -249,16 +350,33 @@ export default function DoorWallHero({
                     aria-hidden="true"
                   />
 
-                  <div className="relative rounded-t-full border-[4px] border-b-0 border-[#F6F3EE] bg-[#EAE5DF] p-[4px] pb-0 shadow-[0_-4px_24px_rgba(28,25,23,0.09)] transition-colors duration-300 dark:border-[#34312E] dark:bg-[#191716] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.5)] sm:border-[6px] sm:border-b-0 sm:p-[6px] sm:pb-0">
+                  <div
+                    className={`relative rounded-t-full border-[4px] border-b-0 bg-[#EAE5DF] p-[4px] pb-0 shadow-[0_-4px_24px_rgba(28,25,23,0.09)] transition-all duration-300 dark:bg-[#191716] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.5)] sm:border-[6px] sm:border-b-0 sm:p-[6px] sm:pb-0 ${
+                      isOpen
+                        ? 'border-[#F7F4F0] ring-2 ring-[#D47E50]/70 dark:border-[#D47E50]/65'
+                        : 'border-[#F6F3EE] dark:border-[#34312E]'
+                    }`}
+                  >
                     <button
+                      ref={(el) => {
+                        doorButtonRefs.current[door.id] = el;
+                      }}
                       type="button"
                       data-open={isOpen}
+                      data-entering={isEntering}
                       aria-expanded={isOpen}
                       aria-controls={`preview-${door.id}`}
+                      onPointerDown={(e) => {
+                        isTouchPointerRef.current = e.pointerType === 'touch';
+                      }}
                       onClick={() => handleDoorClick(door)}
                       onFocus={() => handleDoorEnter(door.id)}
-                      aria-label={`Preview ${door.label}: ${door.summary}`}
-                      className="door-frame door-perspective group relative flex h-[218px] w-full flex-col overflow-hidden rounded-t-full bg-[#1C1917]/20 text-left cursor-pointer min-[390px]:h-[240px] sm:h-[395px] lg:h-[440px]"
+                      aria-label={
+                        isOpen
+                          ? `Enter ${door.label} room`
+                          : `Preview ${door.label}: ${door.summary}`
+                      }
+                      className="door-frame door-perspective group relative flex h-[218px] w-full scroll-mt-20 scroll-mb-8 flex-col overflow-hidden rounded-t-full bg-[#1C1917]/20 text-left cursor-pointer min-[390px]:h-[240px] sm:h-[395px] lg:h-[440px]"
                     >
                       <div
                         className="absolute inset-0 flex flex-col justify-between p-3 pb-4 sm:p-5 sm:pb-7"
@@ -274,7 +392,7 @@ export default function DoorWallHero({
                             {door.summary}
                           </p>
                           <p className="mt-1.5 text-[11px] font-semibold text-[#F7F4F0] sm:mt-2 sm:text-[13px]">
-                            Preview &rarr;
+                            {isOpen ? 'Enter \u2192' : 'Preview \u2192'}
                           </p>
                         </div>
                       </div>
@@ -437,14 +555,10 @@ export default function DoorWallHero({
                         ))}
                       </ul>
 
-                      <button
-                        type="button"
-                        onClick={() => handleEnterDoor(door)}
-                        className="relative mt-6 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-[#1C1917] px-5 py-2.5 text-[14px] font-semibold text-[#F7F4F0] transition-colors duration-150 hover:bg-[#A4552C] dark:bg-[#F0ECE6] dark:text-[#161514] dark:hover:bg-[#D47E50] dark:hover:text-[#141210] cursor-pointer"
-                      >
-                        Click to Enter
+                      <div className="relative mt-5 flex items-center justify-between border-t border-[#1C1917]/10 pt-4 text-[12.5px] font-medium text-[#A4552C] dark:border-[#F0ECE6]/10 dark:text-[#D47E50]">
+                        <span>Click the open door to enter</span>
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </button>
+                      </div>
                     </aside>
                   )}
                 </div>
@@ -452,17 +566,17 @@ export default function DoorWallHero({
             })}
           </div>
 
-          {/* Mobile & Tablet Preview Panel (centered viewport overlay above the blur) */}
-          {activeDoor && (
+          {/* Mobile & Tablet Preview Panel (positioned opposite the tapped door so the door stays visible and tappable!) */}
+          {activeDoor && !enteringDoor && (
             <div
-              onClick={handleClosePreview}
-              className="fixed inset-0 z-[70] flex items-center justify-center p-4 lg:hidden"
+              className={`pointer-events-none fixed inset-x-0 z-[70] flex justify-center px-3 lg:hidden ${
+                activeDoorIndex < 2 ? 'bottom-4' : 'top-4'
+              }`}
             >
               <aside
                 role="region"
                 aria-label={`${activeDoor.label} room preview`}
-                onClick={(event) => event.stopPropagation()}
-                className="animate-door-preview-up relative w-full max-w-[390px] max-h-[82dvh] overflow-y-auto rounded-2xl border border-[#1C1917]/14 bg-[#F7F4F0] p-6 shadow-[0_28px_72px_rgba(28,25,23,0.34)] dark:border-[#F0ECE6]/16 dark:bg-[#1A1817] dark:shadow-[0_30px_76px_rgba(0,0,0,0.82)]"
+                className="animate-door-preview-up pointer-events-auto relative w-full max-w-[400px] max-h-[38dvh] overflow-y-auto rounded-2xl border border-[#1C1917]/14 bg-[#F7F4F0]/98 p-5 shadow-[0_24px_60px_rgba(28,25,23,0.34)] backdrop-blur-md dark:border-[#F0ECE6]/16 dark:bg-[#1A1817]/98 dark:shadow-[0_28px_68px_rgba(0,0,0,0.82)]"
               >
                 <span
                   className="pointer-events-none absolute inset-x-0 top-0 h-[3.5px]"
@@ -470,29 +584,29 @@ export default function DoorWallHero({
                   aria-hidden="true"
                 />
                 <div className="flex items-start justify-between gap-4">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#A4552C] dark:text-[#D47E50]">
+                  <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#A4552C] dark:text-[#D47E50]">
                     Door {activeDoor.index} &middot; {activeDoor.room}
                   </span>
                   <button
                     type="button"
                     onClick={handleClosePreview}
                     aria-label="Close door preview"
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[#1C1917]/12 text-[#5C544D] transition-colors hover:text-[#1C1917] dark:border-[#F0ECE6]/14 dark:text-[#B0A79E] dark:hover:text-[#F0ECE6] cursor-pointer"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[#1C1917]/12 text-[#5C544D] transition-colors hover:text-[#1C1917] dark:border-[#F0ECE6]/14 dark:text-[#B0A79E] dark:hover:text-[#F0ECE6] cursor-pointer"
                   >
-                    <X className="h-4 w-4" aria-hidden="true" />
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </div>
-                <h3 className="mt-2 text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] text-[#1C1917] dark:text-[#F0ECE6]">
+                <h3 className="mt-1.5 text-[22px] font-semibold leading-[1.12] tracking-[-0.025em] text-[#1C1917] dark:text-[#F0ECE6]">
                   {activeDoor.previewHeading}
                 </h3>
-                <p className="mt-2 text-[14px] leading-[1.55] text-[#5C544D] dark:text-[#B0A79E]">
+                <p className="mt-1.5 text-[13px] leading-[1.5] text-[#5C544D] dark:text-[#B0A79E]">
                   {activeDoor.tagline}
                 </p>
-                <ul className="mt-5 space-y-2.5 border-t border-[#1C1917]/10 pt-4 text-[13.5px] leading-[1.48] text-[#1C1917]/90 dark:border-[#F0ECE6]/10 dark:text-[#F0ECE6]/88">
-                  {activeDoor.highlights.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
+                <ul className="mt-3.5 space-y-1.5 border-t border-[#1C1917]/10 pt-3 text-[12.5px] leading-[1.45] text-[#1C1917]/90 dark:border-[#F0ECE6]/10 dark:text-[#F0ECE6]/88">
+                  {activeDoor.highlights.slice(0, 3).map((item) => (
+                    <li key={item} className="flex items-start gap-2">
                       <span
-                        className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ring-2 ring-[#F7F4F0] dark:ring-[#D47E50]/40"
+                        className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full ring-2 ring-[#F7F4F0] dark:ring-[#D47E50]/40"
                         style={{ backgroundColor: activeDoor.surface }}
                         aria-hidden="true"
                       />
@@ -500,15 +614,35 @@ export default function DoorWallHero({
                     </li>
                   ))}
                 </ul>
-                <button
-                  type="button"
-                  onClick={() => handleEnterDoor(activeDoor)}
-                  className="mt-6 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-[#1C1917] px-5 py-2.5 text-[14px] font-semibold text-[#F7F4F0] transition-colors hover:bg-[#A4552C] dark:bg-[#F0ECE6] dark:text-[#161514] dark:hover:bg-[#D47E50] dark:hover:text-[#141210] cursor-pointer"
-                >
-                  Click to Enter
+                <div className="mt-4 flex items-center justify-between border-t border-[#1C1917]/10 pt-3 text-[12.5px] font-medium text-[#A4552C] dark:border-[#F0ECE6]/10 dark:text-[#D47E50]">
+                  <span>Tap the open door to enter</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
+                </div>
               </aside>
+            </div>
+          )}
+
+          {/* Cinematic Portal Zoom-In Overlay when Physically Entering Through a Door */}
+          {enteringDoor && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center overflow-hidden"
+              aria-hidden="true"
+            >
+              <div
+                className="animate-door-portal-zoom relative"
+                style={
+                  {
+                    width: `${enteringDoor.width}px`,
+                    height: `${enteringDoor.height}px`,
+                    '--portal-dx': `${enteringDoor.dx}px`,
+                    '--portal-dy': `${enteringDoor.dy}px`,
+                    '--portal-scale': `${enteringDoor.scale}`,
+                    background: `radial-gradient(circle at 50% 42%, ${enteringDoor.door.interiorGlow} 0%, ${enteringDoor.door.surface} 52%, #161514 100%)`,
+                    boxShadow: `0 0 80px 24px ${enteringDoor.door.interiorGlow}`,
+                  } as CSSProperties
+                }
+              />
+              <div className="animate-door-portal-veil absolute inset-0 bg-[#E8E4E0] dark:bg-[#161514]" />
             </div>
           )}
 

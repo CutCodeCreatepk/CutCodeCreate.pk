@@ -18,6 +18,11 @@ import AbilityCardsSection from './components/AbilityCardsSection';
 import WorkSection from './components/WorkSection';
 import ReviewsSection from './components/ReviewsSection';
 import AdminDashboard from './components/AdminDashboard';
+import RoomPageView, {
+  DOOR_TO_ROOM,
+  ROOM_TO_DOOR,
+  type RoomSlug,
+} from './components/RoomPageView';
 import ErrorBoundary from './components/ErrorBoundary';
 import ProjectLightbox from './components/ProjectLightbox';
 import HireMeModal, { HireMeForm } from './components/HireMeModal';
@@ -26,6 +31,7 @@ import RevealBlock from './components/RevealBlock';
 import {
   BRAND,
   PROJECT_SLOTS,
+  type DoorItem,
   type ProjectSlotItem,
   type ServiceCategory,
 } from './data/portfolioData';
@@ -41,8 +47,19 @@ function checkIsAdminHash(): boolean {
   return window.location.hash.toLowerCase() === '#admin';
 }
 
+function getRoomFromHash(): RoomSlug | null {
+  if (typeof window === 'undefined') return null;
+  const hash = window.location.hash.toLowerCase();
+  if (hash === '#room/team') return 'team';
+  if (hash === '#room/services') return 'services';
+  if (hash === '#room/projects') return 'projects';
+  if (hash === '#room/hire') return 'hire';
+  return null;
+}
+
 export default function App() {
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(checkIsAdminHash);
+  const [activeRoom, setActiveRoom] = useState<RoomSlug | null>(getRoomFromHash);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [selectedLiveProjectId, setSelectedLiveProjectId] = useState<string | null>(null);
   const [liveProjects, setLiveProjects] = useState<ProjectRecord[]>([]);
@@ -52,21 +69,26 @@ export default function App() {
   const [cursorGlow, setCursorGlow] = useState({ x: -400, y: -400 });
   const [isDark, setIsDark] = useState<boolean>(true);
 
-  // Sync #admin route with URL hash
+  // Sync #admin and #room/* routes with URL hash (supports browser Back/Forward)
   useEffect(() => {
     const onHashChange = () => {
       setIsAdminRoute(checkIsAdminHash());
+      setActiveRoom(getRoomFromHash());
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // Keep distinct browser tab title on Admin Studio while sharing the CutCodeCreate favicon
+  // Keep distinct browser tab title across Public, Dedicated Rooms, and Admin Studio
   useEffect(() => {
-    document.title = isAdminRoute
-      ? 'Admin Studio — CutCodeCreate.pk'
-      : 'CutCodeCreate.pk — We Design. We Create. We Make It Happen.';
-  }, [isAdminRoute]);
+    if (isAdminRoute) {
+      document.title = 'Admin Studio — CutCodeCreate.pk';
+    } else if (activeRoom) {
+      document.title = `${ROOM_TO_DOOR[activeRoom].previewHeading} — CutCodeCreate.pk`;
+    } else {
+      document.title = 'CutCodeCreate.pk — We Design. We Create. We Make It Happen.';
+    }
+  }, [isAdminRoute, activeRoom]);
 
   // Sync dark mode class
   useEffect(() => {
@@ -240,12 +262,77 @@ export default function App() {
     handleOpenHire(category);
   };
 
+  const handleNavigateRoom = (room: RoomSlug) => {
+    setActiveRoom(room);
+    window.history.pushState(null, '', `#room/${room}`);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const handleEnterDoor = (door: DoorItem) => {
+    const room = DOOR_TO_ROOM[door.target];
+    handleNavigateRoom(room);
+  };
+
+  const handleBackToDoorWall = () => {
+    setActiveRoom(null);
+    window.history.pushState(null, '', `${window.location.pathname}${window.location.search}`);
+    window.setTimeout(() => {
+      const wall = document.getElementById('door-wall');
+      if (wall) {
+        wall.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }, 60);
+  };
+
   // Dedicated standalone Admin Studio route (#admin)
   if (isAdminRoute) {
     return (
       <ErrorBoundary>
         <AdminDashboard onExit={handleExitAdmin} />
       </ErrorBoundary>
+    );
+  }
+
+  // Dedicated room page opened through one of the 4 Doors (#room/*)
+  if (activeRoom) {
+    return (
+      <div className="relative min-h-screen bg-[#E8E4E0] text-[#1C1917] transition-colors duration-300 dark:bg-[#161514] dark:text-[#F0ECE6]">
+        <PullCordSwitch isDark={isDark} onToggle={() => setIsDark((prev) => !prev)} />
+        <RoomPageView
+          room={activeRoom}
+          siteConfig={siteConfig}
+          liveProjects={liveProjects}
+          prefilledService={prefilledService}
+          onBackToWall={handleBackToDoorWall}
+          onSwitchRoom={handleNavigateRoom}
+          onSelectSlot={(slot) => {
+            setSelectedLiveProjectId(null);
+            setSelectedSlotId(slot.id);
+          }}
+          onSelectLiveProject={(project) => {
+            setSelectedSlotId(null);
+            setSelectedLiveProjectId(project.id);
+          }}
+        />
+        <ProjectLightbox
+          project={selectedProject}
+          liveProject={selectedLiveProject}
+          liveIndexLabel={
+            selectedLiveIndex >= 0 ? String(selectedLiveIndex + 1).padStart(2, '0') : '01'
+          }
+          onClose={handleCloseLightbox}
+          onPrev={handlePrevProject}
+          onNext={handleNextProject}
+          onStartSimilar={handleStartSimilar}
+        />
+        <HireMeModal
+          open={hireModalOpen}
+          initialService={prefilledService}
+          onClose={() => setHireModalOpen(false)}
+        />
+      </div>
     );
   }
 
@@ -274,6 +361,7 @@ export default function App() {
       <main>
         <DoorWallHero
           onOpenHire={() => handleOpenHire()}
+          onEnterDoor={handleEnterDoor}
           siteConfig={siteConfig}
         />
 

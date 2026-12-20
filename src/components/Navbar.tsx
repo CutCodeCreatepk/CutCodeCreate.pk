@@ -7,7 +7,6 @@ interface NavbarProps {
 }
 
 const NAV_LINKS = [
-  { label: 'Team', href: '#about' },
   { label: 'Services', href: '#services' },
   { label: 'Projects', href: '#work' },
   { label: 'Process', href: '#process' },
