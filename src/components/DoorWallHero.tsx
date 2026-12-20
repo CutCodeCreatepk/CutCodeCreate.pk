@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDownRight, ArrowRight, ImagePlus, X } from 'lucide-react';
 import { BRAND, DOOR_ITEMS, FOUNDERS, STATS, type DoorItem } from '../data/portfolioData';
+import { DEFAULT_SITE_CONFIG, type SiteConfigData } from '../types/cms';
 import PortraitColorReveal from './PortraitColorReveal';
 
 interface DoorWallHeroProps {
   founderPhotos: Record<string, string>;
   onUploadPhoto: (founderId: string, file: File) => void;
   onOpenHire: () => void;
+  siteConfig?: SiteConfigData;
 }
 
 export default function DoorWallHero({
   founderPhotos,
   onUploadPhoto,
   onOpenHire,
+  siteConfig = DEFAULT_SITE_CONFIG,
 }: DoorWallHeroProps) {
   const [hoveredDoorId, setHoveredDoorId] = useState<string | null>(null);
   const [pinnedDoorId, setPinnedDoorId] = useState<string | null>(null);
@@ -102,7 +105,7 @@ export default function DoorWallHero({
           <div className="flex flex-col justify-between pb-2 lg:col-span-5 lg:pb-6">
             <div>
               <p className="animate-hero-enter mb-6 text-[13px] font-medium text-[#5C544D] dark:text-[#B0A79E]">
-                {BRAND.location} &middot; Creative Design, Video &amp; Web Duo
+                {siteConfig.location} &middot; Creative Design, Video &amp; Web Duo
               </p>
 
               <h1 className="animate-hero-enter-delay-1 text-[clamp(2.5rem,4.7vw,4.25rem)] font-semibold leading-[1.04] tracking-[-0.03em] text-[#1C1917] dark:text-[#F0ECE6]">
@@ -114,7 +117,7 @@ export default function DoorWallHero({
               </h1>
 
               <p className="animate-hero-enter-delay-2 mt-6 max-w-[44ch] text-[16px] leading-[1.68] text-[#5C544D] dark:text-[#B0A79E]">
-                {BRAND.intro}
+                {siteConfig.intro}
               </p>
 
               <div className="animate-hero-enter-delay-2 mt-9 flex flex-wrap items-center gap-5">
@@ -138,7 +141,7 @@ export default function DoorWallHero({
             </div>
 
             <div className="mt-10 border-t border-[#1C1917]/12 pt-5 text-[13px] text-[#5C544D] dark:border-[#F0ECE6]/12 dark:text-[#B0A79E]">
-              {BRAND.availability}
+              {siteConfig.availability}
             </div>
           </div>
 
@@ -538,25 +541,36 @@ export default function DoorWallHero({
 
         {/* Full-width 4-column Stats Strip */}
         <div className="mt-14 grid grid-cols-2 gap-x-8 gap-y-8 border-t border-[#1C1917]/12 pt-10 md:grid-cols-4 dark:border-[#F0ECE6]/10">
-          {STATS.map((stat) => (
-            <div key={stat.label} className="flex flex-col">
-              <span
-                className={`font-mono text-[clamp(1.75rem,2.6vw,2.35rem)] font-medium leading-none tracking-[-0.03em] tabular-nums ${
-                  stat.value === '06'
-                    ? 'text-[#A4552C] dark:text-[#D47E50]'
-                    : 'text-[#1C1917]/75 dark:text-[#F0ECE6]/80'
-                }`}
-              >
-                {stat.value}
-              </span>
-              <span className="mt-3 text-[14px] font-semibold text-[#1C1917] dark:text-[#F0ECE6]">
-                {stat.label}
-              </span>
-              <span className="mt-1 text-[13px] leading-[1.5] text-[#5C544D] dark:text-[#B0A79E]">
-                {stat.detail}
-              </span>
-            </div>
-          ))}
+          {STATS.map((stat) => {
+            const liveValue =
+              stat.label === 'Projects Completed'
+                ? siteConfig.statProjects
+                : stat.label === 'Happy Clients'
+                  ? siteConfig.statClients
+                  : stat.label === 'Avg. Response Time'
+                    ? siteConfig.statResponse
+                    : stat.value;
+
+            return (
+              <div key={stat.label} className="flex flex-col">
+                <span
+                  className={`font-mono text-[clamp(1.75rem,2.6vw,2.35rem)] font-medium leading-none tracking-[-0.03em] tabular-nums ${
+                    liveValue === '06'
+                      ? 'text-[#A4552C] dark:text-[#D47E50]'
+                      : 'text-[#1C1917]/75 dark:text-[#F0ECE6]/80'
+                  }`}
+                >
+                  {liveValue}
+                </span>
+                <span className="mt-3 text-[14px] font-semibold text-[#1C1917] dark:text-[#F0ECE6]">
+                  {stat.label}
+                </span>
+                <span className="mt-1 text-[13px] leading-[1.5] text-[#5C544D] dark:text-[#B0A79E]">
+                  {stat.detail}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -578,7 +592,7 @@ export default function DoorWallHero({
               <span className="text-[#A4552C] dark:text-[#D47E50]">&middot;</span>
               <span>Brand Identity</span>
               <span className="text-[#A4552C] dark:text-[#D47E50]">&middot;</span>
-              <span>{BRAND.location}</span>
+              <span>{siteConfig.location}</span>
               <span className="text-[#A4552C] dark:text-[#D47E50]">&middot;</span>
             </div>
           ))}

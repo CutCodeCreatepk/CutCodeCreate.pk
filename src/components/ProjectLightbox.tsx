@@ -1,9 +1,12 @@
 import { useEffect } from 'react';
-import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ExternalLink, X } from 'lucide-react';
 import type { ProjectSlotItem } from '../data/portfolioData';
+import { sanitizeHttpUrl, type ProjectRecord } from '../types/cms';
 
 interface ProjectLightboxProps {
   project: ProjectSlotItem | null;
+  liveProject?: ProjectRecord | null;
+  liveIndexLabel?: string;
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -12,13 +15,17 @@ interface ProjectLightboxProps {
 
 export default function ProjectLightbox({
   project,
+  liveProject = null,
+  liveIndexLabel = '01',
   onClose,
   onPrev,
   onNext,
   onStartSimilar,
 }: ProjectLightboxProps) {
+  const isOpen = Boolean(project || liveProject);
+
   useEffect(() => {
-    if (!project) return;
+    if (!isOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -33,9 +40,21 @@ export default function ProjectLightbox({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKey);
     };
-  }, [project, onClose, onPrev, onNext]);
+  }, [isOpen, onClose, onPrev, onNext]);
 
-  if (!project) return null;
+  if (!project && !liveProject) return null;
+
+  const isLive = Boolean(liveProject);
+  const title = liveProject ? liveProject.title : project!.title;
+  const category = liveProject ? liveProject.category : project!.category;
+  const clientLabel = liveProject ? liveProject.client : project!.clientLabel;
+  const yearLabel = liveProject ? liveProject.year : project!.yearLabel;
+  const summary = liveProject ? liveProject.summary : project!.summary;
+  const indexBadge = liveProject ? `Project ${liveIndexLabel}` : `Slot ${project!.index}`;
+  const safeImageUrl = liveProject ? sanitizeHttpUrl(liveProject.imageUrl) : '';
+  const safeLiveUrl = liveProject ? sanitizeHttpUrl(liveProject.liveUrl) : '';
+  const listHeading = liveProject ? 'Deliverables' : 'Case Study Details Ready to Populate';
+  const listItems = liveProject ? liveProject.deliverables : project!.fieldsReady;
 
   return (
     <div
@@ -52,10 +71,10 @@ export default function ProjectLightbox({
         <div className="flex items-center justify-between border-b border-[#1C1917]/12 px-6 py-4 dark:border-[#F0ECE6]/12 md:px-8">
           <div className="flex items-center gap-2 text-[13px] text-[#5C544D] truncate dark:text-[#B0A79E]">
             <span className="font-mono tabular-nums text-[#A4552C] dark:text-[#D47E50]">
-              Slot {project.index}
+              {indexBadge}
             </span>
             <span aria-hidden="true">&middot;</span>
-            <span>{project.category}</span>
+            <span>{category}</span>
           </div>
 
           <button
@@ -73,53 +92,88 @@ export default function ProjectLightbox({
             id="lightbox-title"
             className="text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[#1C1917] dark:text-[#F0ECE6]"
           >
-            {project.title}
+            {title}
           </h2>
           <p className="mt-3 text-[15px] text-[#5C544D] dark:text-[#B0A79E]">
-            {project.clientLabel} &middot; {project.category} &middot; Year: {project.yearLabel}
+            {clientLabel} &middot; {category} &middot; Year: {yearLabel}
           </p>
 
-          <div className="mt-7 flex aspect-[16/9] w-full flex-col justify-between rounded-xl border border-[#1C1917]/10 bg-[#1C1917] p-7 text-[#F2EFEA] dark:border-[#F0ECE6]/10 dark:bg-[#121110] md:p-10">
-            <span className="font-mono text-[12px] text-[#D47E50]">Media Area Ready</span>
-            <div>
-              <p className="text-[clamp(1.4rem,2.6vw,2.15rem)] font-semibold tracking-tight">
-                Screenshots, video previews &amp; live project links plug in here.
-              </p>
-              <p className="mt-3 max-w-lg text-[14px] text-[#E8E4E0]/75">{project.summary}</p>
+          {safeImageUrl ? (
+            <div className="mt-7 overflow-hidden rounded-xl border border-[#1C1917]/12 bg-[#171321] dark:border-[#F0ECE6]/12">
+              <img
+                src={safeImageUrl}
+                alt={title}
+                className="aspect-[16/9] w-full object-cover"
+              />
             </div>
-            <span className="text-[12px] text-[#E8E4E0]/55">CutCodeCreate.pk Case Study Template</span>
-          </div>
+          ) : (
+            <div className="mt-7 flex aspect-[16/9] w-full flex-col justify-between rounded-xl border border-[#1C1917]/10 bg-[#171321] p-7 text-[#F5F2F8] dark:border-[#F0ECE6]/10 md:p-10">
+              <span className="font-mono text-[12px] text-[#C6BCD4]">
+                {isLive ? category : 'Media Area Ready'}
+              </span>
+              <div>
+                <p className="text-[clamp(1.4rem,2.6vw,2.15rem)] font-semibold tracking-tight">
+                  {isLive ? title : 'Screenshots, video previews & live project links plug in here.'}
+                </p>
+                <p className="mt-3 max-w-lg text-[14px] text-[#E6E0EE]/78">{summary}</p>
+              </div>
+              <span className="text-[12px] text-[#E6E0EE]/58">
+                {isLive ? `CutCodeCreate.pk · ${yearLabel}` : 'CutCodeCreate.pk Case Study Template'}
+              </span>
+            </div>
+          )}
 
-          <div className="mt-8 border-t border-[#1C1917]/12 pt-6 dark:border-[#F0ECE6]/12">
-            <h3 className="text-[15px] font-semibold text-[#1C1917] dark:text-[#F0ECE6]">
-              Case Study Details Ready to Populate
-            </h3>
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {project.fieldsReady.map((field, idx) => (
-                <div
-                  key={field}
-                  className="flex items-center gap-3 border-b border-[#1C1917]/10 pb-2.5 text-[14px] text-[#5C544D] dark:border-[#F0ECE6]/10 dark:text-[#B0A79E]"
-                >
-                  <span className="font-mono text-[12px] tabular-nums text-[#A4552C] dark:text-[#D47E50]">
-                    0{idx + 1}
-                  </span>
-                  <span>{field}</span>
-                </div>
-              ))}
+          {safeImageUrl && (
+            <p className="mt-6 max-w-[68ch] text-[15px] leading-[1.7] text-[#5C544D] dark:text-[#B0A79E]">
+              {summary}
+            </p>
+          )}
+
+          {listItems.length > 0 && (
+            <div className="mt-8 border-t border-[#1C1917]/12 pt-6 dark:border-[#F0ECE6]/12">
+              <h3 className="text-[15px] font-semibold text-[#1C1917] dark:text-[#F0ECE6]">
+                {listHeading}
+              </h3>
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {listItems.map((field, idx) => (
+                  <div
+                    key={`${field}-${idx}`}
+                    className="flex items-center gap-3 border-b border-[#1C1917]/10 pb-2.5 text-[14px] text-[#5C544D] dark:border-[#F0ECE6]/10 dark:text-[#B0A79E]"
+                  >
+                    <span className="font-mono text-[12px] tabular-nums text-[#A4552C] dark:text-[#D47E50]">
+                      0{idx + 1}
+                    </span>
+                    <span>{field}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="mt-8 flex flex-col justify-between gap-4 border-t border-[#1C1917]/12 pt-6 dark:border-[#F0ECE6]/12 sm:flex-row sm:items-center">
             <p className="text-[13px] text-[#5C544D] dark:text-[#B0A79E]">
-              Want us to build something in {project.category}?
+              Want us to build something in {category}?
             </p>
-            <button
-              type="button"
-              onClick={() => onStartSimilar(project.category)}
-              className="inline-flex min-h-[42px] items-center justify-center rounded-md bg-[#A4552C] px-5 py-2 text-[14px] font-medium text-[#F7F4F0] whitespace-nowrap shrink-0 transition-colors hover:bg-[#894421] dark:bg-[#C66F42] dark:text-[#141210] dark:hover:bg-[#D98458] cursor-pointer"
-            >
-              Inquire About This Service
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              {safeLiveUrl && (
+                <a
+                  href={safeLiveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-md border border-[#1C1917]/20 px-4 py-2 text-[14px] font-medium text-[#1C1917] whitespace-nowrap shrink-0 transition-colors hover:bg-[#1C1917] hover:text-[#F7F4F0] dark:border-[#F0ECE6]/20 dark:text-[#F0ECE6] dark:hover:bg-[#F0ECE6] dark:hover:text-[#161514]"
+                >
+                  Open Live Project
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => onStartSimilar(category)}
+                className="inline-flex min-h-[42px] items-center justify-center rounded-md bg-[#A4552C] px-5 py-2 text-[14px] font-medium text-[#F7F4F0] whitespace-nowrap shrink-0 transition-colors hover:bg-[#894421] dark:bg-[#C66F42] dark:text-[#141210] dark:hover:bg-[#D98458] cursor-pointer"
+              >
+                Inquire About This Service
+              </button>
+            </div>
           </div>
         </div>
 
@@ -130,7 +184,7 @@ export default function ProjectLightbox({
             className="inline-flex min-h-[40px] items-center gap-2 text-[14px] font-medium text-[#1C1917] transition-colors hover:text-[#A4552C] dark:text-[#F0ECE6] dark:hover:text-[#D47E50] cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Previous Slot
+            {isLive ? 'Previous Project' : 'Previous Slot'}
           </button>
 
           <button
@@ -138,7 +192,7 @@ export default function ProjectLightbox({
             onClick={onNext}
             className="inline-flex min-h-[40px] items-center gap-2 text-[14px] font-medium text-[#1C1917] transition-colors hover:text-[#A4552C] dark:text-[#F0ECE6] dark:hover:text-[#D47E50] cursor-pointer"
           >
-            Next Slot
+            {isLive ? 'Next Project' : 'Next Slot'}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>

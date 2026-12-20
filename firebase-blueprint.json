@@ -39,9 +39,128 @@
       },
       "required": ["name", "rating", "feedback", "status", "createdAt", "updatedAt"]
     },
+    "Project": {
+      "title": "Project",
+      "description": "A real portfolio project created and managed from the Admin Studio.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Project title.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "description": "Service category for filtering.",
+          "enum": [
+            "Website Design & Development",
+            "Video Editing",
+            "Graphic Design",
+            "Social Media Creatives",
+            "Brand Identity Design",
+            "Digital Content Creation"
+          ]
+        },
+        "client": {
+          "type": "string",
+          "description": "Client or brand name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "year": {
+          "type": "string",
+          "description": "Completion year label.",
+          "minLength": 2,
+          "maxLength": 12
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short project summary.",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "liveUrl": {
+          "type": "string",
+          "description": "Optional live project link (http/https or empty string).",
+          "maxLength": 300
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional preview image URL (http/https or empty string).",
+          "maxLength": 400
+        },
+        "deliverables": {
+          "type": "array",
+          "description": "Up to 8 short deliverable strings."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the project is publicly visible."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "client",
+        "year",
+        "summary",
+        "liveUrl",
+        "imageUrl",
+        "deliverables",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Public website copy, contact details, and stats editable by verified admins.",
+      "type": "object",
+      "properties": {
+        "tagline": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "intro": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "availability": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "whatsappDisplay": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "whatsappUrl": { "type": "string", "minLength": 8, "maxLength": 200 },
+        "instagramHandle": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "instagramUrl": { "type": "string", "minLength": 8, "maxLength": 200 },
+        "statProjects": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "statClients": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "statResponse": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tagline",
+        "intro",
+        "availability",
+        "location",
+        "email",
+        "whatsappDisplay",
+        "whatsappUrl",
+        "instagramHandle",
+        "instagramUrl",
+        "statProjects",
+        "statClients",
+        "statResponse",
+        "updatedAt"
+      ]
+    },
     "AdminUser": {
       "title": "AdminUser",
-      "description": "Trusted marker document granting review moderation privileges to a specific Firebase Auth UID.",
+      "description": "Trusted marker document granting admin privileges to a specific Firebase Auth UID.",
       "type": "object",
       "properties": {
         "role": {
@@ -63,9 +182,17 @@
       "schema": { "$ref": "#/entities/Review" },
       "description": "Visitor reviews. Public create strictly requires status='pending'. Public reads/lists strictly restricted to status='approved'. Only verified admins can view pending/rejected reviews, moderate status, or delete."
     },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Real portfolio projects. Public reads/lists strictly restricted to published=true. Only verified admins can create, update, delete, or view drafts."
+    },
+    "/site_config/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Public studio copy, contact info, and stats (single document 'main'). Publicly readable; only verified admins can create or update."
+    },
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Server/console-managed admin role allowlist. Users can only read their own marker document; client writes are denied."
+      "description": "Console-managed admin role allowlist. Users can only read their own marker document; client writes are denied."
     }
   }
 }

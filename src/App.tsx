@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Instagram, Mail, MessageCircle } from 'lucide-react';
+import {
+  collection,
+  doc,
+  limit,
+  onSnapshot,
+  query,
+  where,
+  type Timestamp,
+} from 'firebase/firestore';
+import { OperationType, db, handleFirestoreError } from './firebase';
 import Navbar from './components/Navbar';
 import PullCordSwitch from './components/PullCordSwitch';
 import DoorWallHero from './components/DoorWallHero';
@@ -7,26 +17,59 @@ import { AboutSection, ProcessSection } from './components/AboutAndProcess';
 import AbilityCardsSection from './components/AbilityCardsSection';
 import WorkSection from './components/WorkSection';
 import ReviewsSection from './components/ReviewsSection';
+import AdminDashboard from './components/AdminDashboard';
 import ErrorBoundary from './components/ErrorBoundary';
 import ProjectLightbox from './components/ProjectLightbox';
 import HireMeModal, { HireMeForm } from './components/HireMeModal';
 import Footer from './components/Footer';
 import RevealBlock from './components/RevealBlock';
-import { BRAND, PROJECT_SLOTS, type ProjectSlotItem } from './data/portfolioData';
+import {
+  BRAND,
+  PROJECT_SLOTS,
+  type ProjectSlotItem,
+  type ServiceCategory,
+} from './data/portfolioData';
+import {
+  DEFAULT_SITE_CONFIG,
+  sanitizeHttpUrl,
+  type ProjectRecord,
+  type SiteConfigData,
+} from './types/cms';
+
+function checkIsAdminHash(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.hash.toLowerCase() === '#admin';
+}
 
 export default function App() {
+  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(checkIsAdminHash);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
+  const [selectedLiveProjectId, setSelectedLiveProjectId] = useState<string | null>(null);
+  const [liveProjects, setLiveProjects] = useState<ProjectRecord[]>([]);
+  const [siteConfig, setSiteConfig] = useState<SiteConfigData>(DEFAULT_SITE_CONFIG);
   const [hireModalOpen, setHireModalOpen] = useState(false);
   const [prefilledService, setPrefilledService] = useState<string | undefined>(undefined);
   const [cursorGlow, setCursorGlow] = useState({ x: -400, y: -400 });
   const [founderPhotos, setFounderPhotos] = useState<Record<string, string>>({});
   const [isDark, setIsDark] = useState<boolean>(true);
 
+  // Sync #admin route with URL hash
+  useEffect(() => {
+    const onHashChange = () => {
+      setIsAdminRoute(checkIsAdminHash());
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // Sync dark mode class
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
   }, [isDark]);
 
+  // Ambient cursor light on desktop pointers
   useEffect(() => {
+    if (isAdminRoute) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -40,15 +83,115 @@ export default function App() {
     };
     window.addEventListener('mousemove', handleMove, { passive: true });
     return () => window.removeEventListener('mousemove', handleMove);
+  }, [isAdminRoute]);
+
+  // Real-time published projects from Firestore (sorted client-side to avoid composite index)
+  useEffect(() => {
+    const projectsPath = 'projects';
+    const q = query(
+      collection(db, projectsPath),
+      where('published', '==', true),
+      limit(50),
+    );
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const rows: ProjectRecord[] = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data();
+          return {
+            id: docSnap.id,
+            title: String(data.title ?? ''),
+            category: (data.category as ServiceCategory) ?? 'Website Design & Development',
+            client: String(data.client ?? ''),
+            year: String(data.year ?? ''),
+            summary: String(data.summary ?? ''),
+            liveUrl: String(data.liveUrl ?? ''),
+            imageUrl: String(data.imageUrl ?? ''),
+            deliverables: Array.isArray(data.deliverables)
+              ? data.deliverables.map((item) => String(item))
+              : [],
+            published: Boolean(data.published),
+            createdAt: (data.createdAt as Timestamp | null) ?? null,
+            updatedAt: (data.updatedAt as Timestamp | null) ?? null,
+          };
+        });
+        rows.sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
+        setLiveProjects(rows);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, projectsPath);
+        } catch {
+          // Structured error logged inside handleFirestoreError
+        }
+      },
+    );
+
+    return unsubscribe;
   }, []);
 
-  const selectedIndex = useMemo(
+  // Real-time site configuration from Firestore (/site_config/main)
+  useEffect(() => {
+    const configPath = 'site_config/main';
+    const unsubscribe = onSnapshot(
+      doc(db, 'site_config', 'main'),
+      (snap) => {
+        if (!snap.exists()) {
+          setSiteConfig(DEFAULT_SITE_CONFIG);
+          return;
+        }
+        const data = snap.data();
+        setSiteConfig({
+          tagline: String(data.tagline ?? DEFAULT_SITE_CONFIG.tagline),
+          intro: String(data.intro ?? DEFAULT_SITE_CONFIG.intro),
+          availability: String(data.availability ?? DEFAULT_SITE_CONFIG.availability),
+          location: String(data.location ?? DEFAULT_SITE_CONFIG.location),
+          email: String(data.email ?? DEFAULT_SITE_CONFIG.email),
+          whatsappDisplay: String(data.whatsappDisplay ?? DEFAULT_SITE_CONFIG.whatsappDisplay),
+          whatsappUrl: String(data.whatsappUrl ?? DEFAULT_SITE_CONFIG.whatsappUrl),
+          instagramHandle: String(data.instagramHandle ?? DEFAULT_SITE_CONFIG.instagramHandle),
+          instagramUrl: String(data.instagramUrl ?? DEFAULT_SITE_CONFIG.instagramUrl),
+          statProjects: String(data.statProjects ?? DEFAULT_SITE_CONFIG.statProjects),
+          statClients: String(data.statClients ?? DEFAULT_SITE_CONFIG.statClients),
+          statResponse: String(data.statResponse ?? DEFAULT_SITE_CONFIG.statResponse),
+        });
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.GET, configPath);
+        } catch {
+          // Logged by handleFirestoreError
+        }
+      },
+    );
+
+    return unsubscribe;
+  }, []);
+
+  const handleExitAdmin = () => {
+    setIsAdminRoute(false);
+    if (window.location.hash.toLowerCase() === '#admin') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const selectedSlotIndex = useMemo(
     () => PROJECT_SLOTS.findIndex((item) => item.id === selectedSlotId),
     [selectedSlotId],
   );
 
   const selectedProject: ProjectSlotItem | null =
-    selectedIndex >= 0 ? PROJECT_SLOTS[selectedIndex] : null;
+    selectedSlotIndex >= 0 ? PROJECT_SLOTS[selectedSlotIndex] : null;
+
+  const selectedLiveIndex = useMemo(
+    () => liveProjects.findIndex((item) => item.id === selectedLiveProjectId),
+    [liveProjects, selectedLiveProjectId],
+  );
+
+  const selectedLiveProject: ProjectRecord | null =
+    selectedLiveIndex >= 0 ? liveProjects[selectedLiveIndex] : null;
 
   const handleOpenHire = (service?: string) => {
     setPrefilledService(service);
@@ -65,22 +208,52 @@ export default function App() {
     reader.readAsDataURL(file);
   };
 
+  const handleCloseLightbox = () => {
+    setSelectedSlotId(null);
+    setSelectedLiveProjectId(null);
+  };
+
   const handlePrevProject = () => {
-    if (selectedIndex < 0) return;
-    const prevIdx = (selectedIndex - 1 + PROJECT_SLOTS.length) % PROJECT_SLOTS.length;
-    setSelectedSlotId(PROJECT_SLOTS[prevIdx].id);
+    if (selectedLiveIndex >= 0 && liveProjects.length > 0) {
+      const prevIdx = (selectedLiveIndex - 1 + liveProjects.length) % liveProjects.length;
+      setSelectedLiveProjectId(liveProjects[prevIdx].id);
+      return;
+    }
+    if (selectedSlotIndex >= 0) {
+      const prevIdx = (selectedSlotIndex - 1 + PROJECT_SLOTS.length) % PROJECT_SLOTS.length;
+      setSelectedSlotId(PROJECT_SLOTS[prevIdx].id);
+    }
   };
 
   const handleNextProject = () => {
-    if (selectedIndex < 0) return;
-    const nextIdx = (selectedIndex + 1) % PROJECT_SLOTS.length;
-    setSelectedSlotId(PROJECT_SLOTS[nextIdx].id);
+    if (selectedLiveIndex >= 0 && liveProjects.length > 0) {
+      const nextIdx = (selectedLiveIndex + 1) % liveProjects.length;
+      setSelectedLiveProjectId(liveProjects[nextIdx].id);
+      return;
+    }
+    if (selectedSlotIndex >= 0) {
+      const nextIdx = (selectedSlotIndex + 1) % PROJECT_SLOTS.length;
+      setSelectedSlotId(PROJECT_SLOTS[nextIdx].id);
+    }
   };
 
   const handleStartSimilar = (category: string) => {
-    setSelectedSlotId(null);
+    handleCloseLightbox();
     handleOpenHire(category);
   };
+
+  // Dedicated standalone Admin Studio route (#admin)
+  if (isAdminRoute) {
+    return (
+      <ErrorBoundary>
+        <AdminDashboard onExit={handleExitAdmin} />
+      </ErrorBoundary>
+    );
+  }
+
+  const mailHref = siteConfig.email ? `mailto:${siteConfig.email}` : BRAND.emailUrl;
+  const whatsappHref = sanitizeHttpUrl(siteConfig.whatsappUrl) || BRAND.whatsappUrl;
+  const instagramHref = sanitizeHttpUrl(siteConfig.instagramUrl) || BRAND.instagramUrl;
 
   return (
     <div className="relative min-h-screen bg-[#E8E4E0] text-[#1C1917] transition-colors duration-300 dark:bg-[#161514] dark:text-[#F0ECE6]">
@@ -105,13 +278,24 @@ export default function App() {
           founderPhotos={founderPhotos}
           onUploadPhoto={handleUploadPhoto}
           onOpenHire={() => handleOpenHire()}
+          siteConfig={siteConfig}
         />
 
         <AboutSection founderPhotos={founderPhotos} onUploadPhoto={handleUploadPhoto} />
 
         <AbilityCardsSection />
 
-        <WorkSection onSelectSlot={(slot) => setSelectedSlotId(slot.id)} />
+        <WorkSection
+          liveProjects={liveProjects}
+          onSelectSlot={(slot) => {
+            setSelectedLiveProjectId(null);
+            setSelectedSlotId(slot.id);
+          }}
+          onSelectLiveProject={(project) => {
+            setSelectedSlotId(null);
+            setSelectedLiveProjectId(project.id);
+          }}
+        />
 
         <ProcessSection />
 
@@ -130,13 +314,13 @@ export default function App() {
                   Let&apos;s build something amazing together.
                 </h2>
                 <p className="mt-5 max-w-[42ch] text-[15px] leading-[1.68] text-[#5C544D] dark:text-[#B0A79E]">
-                  {BRAND.availability} Reach out directly via email, WhatsApp, or Instagram—or
+                  {siteConfig.availability} Reach out directly via email, WhatsApp, or Instagram—or
                   share your project brief using the form.
                 </p>
 
                 <div className="mt-10 divide-y divide-[#1C1917]/12 border-y border-[#1C1917]/12 text-[14px] dark:divide-[#F0ECE6]/12 dark:border-[#F0ECE6]/12">
                   <a
-                    href={BRAND.emailUrl}
+                    href={mailHref}
                     className="group flex items-center justify-between gap-4 py-4 text-[#1C1917] transition-all duration-200 hover:pl-1.5 hover:text-[#A4552C] dark:text-[#F0ECE6] dark:hover:text-[#D47E50]"
                   >
                     <span className="inline-flex items-center gap-3 font-medium">
@@ -146,7 +330,7 @@ export default function App() {
                       Email
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-[#5C544D] transition-colors group-hover:text-[#A4552C] dark:text-[#B0A79E] dark:group-hover:text-[#D47E50]">
-                      {BRAND.email}
+                      {siteConfig.email}
                       <ArrowUpRight
                         className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                         aria-hidden="true"
@@ -155,7 +339,7 @@ export default function App() {
                   </a>
 
                   <a
-                    href={BRAND.whatsappUrl}
+                    href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group flex items-center justify-between gap-4 py-4 text-[#1C1917] transition-all duration-200 hover:pl-1.5 hover:text-[#A4552C] dark:text-[#F0ECE6] dark:hover:text-[#D47E50]"
@@ -167,7 +351,7 @@ export default function App() {
                       WhatsApp
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-[#5C544D] transition-colors group-hover:text-[#A4552C] dark:text-[#B0A79E] dark:group-hover:text-[#D47E50]">
-                      {BRAND.whatsappDisplay}
+                      {siteConfig.whatsappDisplay}
                       <ArrowUpRight
                         className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                         aria-hidden="true"
@@ -176,7 +360,7 @@ export default function App() {
                   </a>
 
                   <a
-                    href={BRAND.instagramUrl}
+                    href={instagramHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group flex items-center justify-between gap-4 py-4 text-[#1C1917] transition-all duration-200 hover:pl-1.5 hover:text-[#A4552C] dark:text-[#F0ECE6] dark:hover:text-[#D47E50]"
@@ -188,7 +372,7 @@ export default function App() {
                       Instagram
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-[#5C544D] transition-colors group-hover:text-[#A4552C] dark:text-[#B0A79E] dark:group-hover:text-[#D47E50]">
-                      @{BRAND.instagramHandle}
+                      @{siteConfig.instagramHandle}
                       <ArrowUpRight
                         className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                         aria-hidden="true"
@@ -212,11 +396,15 @@ export default function App() {
         </ErrorBoundary>
       </main>
 
-      <Footer />
+      <Footer siteConfig={siteConfig} />
 
       <ProjectLightbox
         project={selectedProject}
-        onClose={() => setSelectedSlotId(null)}
+        liveProject={selectedLiveProject}
+        liveIndexLabel={
+          selectedLiveIndex >= 0 ? String(selectedLiveIndex + 1).padStart(2, '0') : '01'
+        }
+        onClose={handleCloseLightbox}
         onPrev={handlePrevProject}
         onNext={handleNextProject}
         onStartSimilar={handleStartSimilar}

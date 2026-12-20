@@ -40,6 +40,19 @@ service cloud.firestore {
       );
     }
 
+    function isOptionalHttpUrl(val, maxLen) {
+      return val is string &&
+        val.size() <= maxLen &&
+        (val.size() == 0 || val.matches('^https?://.+'));
+    }
+
+    function isRequiredHttpUrl(val, maxLen) {
+      return val is string &&
+        val.size() >= 8 &&
+        val.size() <= maxLen &&
+        val.matches('^https?://.+');
+    }
+
     // --- Validation Blueprints ---
     function isValidReview(data) {
       return data.keys().hasAll(['name', 'rating', 'feedback', 'status', 'createdAt', 'updatedAt']) &&
@@ -59,9 +72,79 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'client', 'year', 'summary',
+          'liveUrl', 'imageUrl', 'deliverables', 'published',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'category', 'client', 'year', 'summary',
+          'liveUrl', 'imageUrl', 'deliverables', 'published',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string &&
+        data.title.size() >= 2 &&
+        data.title.size() <= 100 &&
+        data.category is string &&
+        data.category in [
+          'Website Design & Development',
+          'Video Editing',
+          'Graphic Design',
+          'Social Media Creatives',
+          'Brand Identity Design',
+          'Digital Content Creation'
+        ] &&
+        data.client is string &&
+        data.client.size() >= 2 &&
+        data.client.size() <= 80 &&
+        data.year is string &&
+        data.year.size() >= 2 &&
+        data.year.size() <= 12 &&
+        data.summary is string &&
+        data.summary.size() >= 10 &&
+        data.summary.size() <= 600 &&
+        isOptionalHttpUrl(data.liveUrl, 300) &&
+        isOptionalHttpUrl(data.imageUrl, 400) &&
+        data.deliverables is list &&
+        data.deliverables.size() <= 8 &&
+        (data.deliverables.size() == 0 || data.deliverables[0] is string) &&
+        data.published is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+          'tagline', 'intro', 'availability', 'location',
+          'email', 'whatsappDisplay', 'whatsappUrl',
+          'instagramHandle', 'instagramUrl',
+          'statProjects', 'statClients', 'statResponse',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tagline', 'intro', 'availability', 'location',
+          'email', 'whatsappDisplay', 'whatsappUrl',
+          'instagramHandle', 'instagramUrl',
+          'statProjects', 'statClients', 'statResponse',
+          'updatedAt'
+        ]) &&
+        data.tagline is string && data.tagline.size() >= 2 && data.tagline.size() <= 120 &&
+        data.intro is string && data.intro.size() >= 10 && data.intro.size() <= 400 &&
+        data.availability is string && data.availability.size() >= 2 && data.availability.size() <= 140 &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 100 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.whatsappDisplay is string && data.whatsappDisplay.size() >= 5 && data.whatsappDisplay.size() <= 40 &&
+        isRequiredHttpUrl(data.whatsappUrl, 200) &&
+        data.instagramHandle is string && data.instagramHandle.size() >= 2 && data.instagramHandle.size() <= 60 &&
+        isRequiredHttpUrl(data.instagramUrl, 200) &&
+        data.statProjects is string && data.statProjects.size() >= 1 && data.statProjects.size() <= 20 &&
+        data.statClients is string && data.statClients.size() >= 1 && data.statClients.size() <= 20 &&
+        data.statResponse is string && data.statResponse.size() >= 1 && data.statResponse.size() <= 20 &&
+        data.updatedAt is timestamp;
+    }
+
     // --- Collection: /reviews/{reviewId} ---
-    // Public visitors can submit pending reviews and read/list ONLY approved reviews.
-    // Verified admins can read/list all reviews, moderate status, and delete reviews.
     match /reviews/{reviewId} {
       allow get: if isValidId(reviewId) && (
         existing().status == 'approved' || isAdmin()
@@ -91,8 +174,53 @@ service cloud.firestore {
         isAdmin();
     }
 
+    // --- Collection: /projects/{projectId} ---
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (
+        existing().published == true || isAdmin()
+      );
+
+      allow list: if existing().published == true || isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'client', 'year', 'summary',
+          'liveUrl', 'imageUrl', 'deliverables', 'published', 'updatedAt'
+        ]) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isSignedIn() &&
+        isValidId(projectId) &&
+        isAdmin();
+    }
+
+    // --- Collection: /site_config/{configId} ---
+    match /site_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'main';
+      allow list: if false;
+
+      allow create, update: if isSignedIn() &&
+        isValidId(configId) &&
+        configId == 'main' &&
+        isValidSiteConfig(incoming()) &&
+        isAdmin() &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
     // --- Collection: /admins/{adminId} ---
-    // Console-managed admin allowlist; users may only read their own record.
     match /admins/{adminId} {
       allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
       allow list: if false;

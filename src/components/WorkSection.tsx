@@ -6,14 +6,27 @@ import {
   type ProjectSlotItem,
   type ServiceCategory,
 } from '../data/portfolioData';
+import { sanitizeHttpUrl, type ProjectRecord } from '../types/cms';
 import RevealBlock from './RevealBlock';
 
 interface WorkSectionProps {
+  liveProjects: ProjectRecord[];
   onSelectSlot: (slot: ProjectSlotItem) => void;
+  onSelectLiveProject: (project: ProjectRecord) => void;
 }
 
-export default function WorkSection({ onSelectSlot }: WorkSectionProps) {
+export default function WorkSection({
+  liveProjects,
+  onSelectSlot,
+  onSelectLiveProject,
+}: WorkSectionProps) {
   const [activeFilter, setActiveFilter] = useState<'All' | ServiceCategory>('All');
+  const hasLiveProjects = liveProjects.length > 0;
+
+  const filteredLive = useMemo(() => {
+    if (activeFilter === 'All') return liveProjects;
+    return liveProjects.filter((project) => project.category === activeFilter);
+  }, [activeFilter, liveProjects]);
 
   const filteredSlots = useMemo(() => {
     if (activeFilter === 'All') return PROJECT_SLOTS;
@@ -34,13 +47,16 @@ export default function WorkSection({ onSelectSlot }: WorkSectionProps) {
                   03. Selected Projects
                 </p>
                 <h2 className="mt-3 text-[clamp(1.9rem,3vw,2.75rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[#1C1917] dark:text-[#F0ECE6]">
-                  Project showcase ready for our real launches.
+                  {hasLiveProjects
+                    ? 'Selected work crafted for real clients.'
+                    : 'Project showcase ready for our real launches.'}
                 </h2>
               </div>
 
               <p className="max-w-sm text-[14px] leading-[1.6] text-[#5C544D] dark:text-[#B0A79E]">
-                No placeholder mockups or fake client metrics. Each frame below is wired to hold
-                verified screenshots, links, and case study details once shared.
+                {hasLiveProjects
+                  ? 'Explore our published websites, edits, designs, and brand campaigns. Click any project to inspect details and live links.'
+                  : 'No placeholder mockups or fake client metrics. Each frame below is wired to hold verified screenshots, links, and case study details once shared.'}
               </p>
             </div>
 
@@ -72,101 +88,202 @@ export default function WorkSection({ onSelectSlot }: WorkSectionProps) {
           </div>
         </RevealBlock>
 
-        <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12">
-          {filteredSlots.map((slot, idx) => {
-            const isWide = activeFilter === 'All' && (idx === 0 || idx === 5);
-            const colSpan = isWide ? 'lg:col-span-7' : 'lg:col-span-5';
-            const aspect = isWide ? 'aspect-[16/9]' : 'aspect-[4/3]';
-            const isDarkSurface = idx % 2 === 0;
+        {hasLiveProjects ? (
+          filteredLive.length === 0 ? (
+            <div className="mt-12 rounded-2xl border border-[#1C1917]/12 bg-[#E8E4E0] px-6 py-14 text-center text-[15px] text-[#5C544D] dark:border-[#F0ECE6]/12 dark:bg-[#161514] dark:text-[#B0A79E]">
+              No published projects in {activeFilter} yet. Select &ldquo;All&rdquo; to browse our
+              current work.
+            </div>
+          ) : (
+            <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12">
+              {filteredLive.map((project, idx) => {
+                const isWide =
+                  activeFilter === 'All' &&
+                  filteredLive.length > 1 &&
+                  (idx === 0 || (filteredLive.length >= 6 && idx === 5));
+                const colSpan =
+                  filteredLive.length === 1 ? 'lg:col-span-8' : isWide ? 'lg:col-span-7' : 'lg:col-span-5';
+                const aspect = isWide || filteredLive.length === 1 ? 'aspect-[16/9]' : 'aspect-[4/3]';
+                const safeImageUrl = sanitizeHttpUrl(project.imageUrl);
+                const indexLabel = String(idx + 1).padStart(2, '0');
 
-            return (
-              <RevealBlock key={slot.id} delayMs={idx * 45} className={colSpan}>
-                <article className="group h-full">
-                  <button
-                    type="button"
-                    onClick={() => onSelectSlot(slot)}
-                    className="flex h-full w-full flex-col text-left cursor-pointer"
-                  >
-                    <div
-                      className={`relative flex w-full flex-col justify-between overflow-hidden rounded-2xl border p-6 transition-transform duration-300 group-hover:scale-[1.01] sm:p-8 ${aspect} ${
-                        isDarkSurface
-                          ? 'border-[#1C1917]/10 bg-[#1C1917] text-[#F2EFEA] dark:border-[#F0ECE6]/10 dark:bg-[#121110]'
-                          : 'border-[#1C1917]/10 bg-[#DFD9D2] text-[#1C1917] dark:border-[#F0ECE6]/10 dark:bg-[#262320] dark:text-[#F0ECE6]'
-                      }`}
+                return (
+                  <RevealBlock key={project.id} delayMs={idx * 45} className={colSpan}>
+                    <article className="group h-full">
+                      <button
+                        type="button"
+                        onClick={() => onSelectLiveProject(project)}
+                        className="flex h-full w-full flex-col text-left cursor-pointer"
+                      >
+                        <div
+                          className={`relative flex w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#A292B8]/20 bg-gradient-to-br from-[#171321] via-[#221B33] to-[#29213D] text-[#F5F2F8] transition-transform duration-300 group-hover:scale-[1.01] ${aspect}`}
+                        >
+                          {safeImageUrl ? (
+                            <>
+                              <img
+                                src={safeImageUrl}
+                                alt={project.title}
+                                loading="lazy"
+                                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                              />
+                              <div
+                                className="absolute inset-0 bg-gradient-to-t from-[#171321]/85 via-[#171321]/25 to-[#171321]/40"
+                                aria-hidden="true"
+                              />
+                            </>
+                          ) : null}
+
+                          <div className="relative z-10 flex h-full flex-col justify-between p-6 sm:p-8">
+                            <div className="flex items-center justify-between text-[12px] text-[#E6E0EE]/82">
+                              <span className="font-mono tabular-nums text-[#C6BCD4]">
+                                {indexLabel}
+                              </span>
+                              <span>{project.year}</span>
+                            </div>
+
+                            {!safeImageUrl && (
+                              <div className="my-auto py-4">
+                                <p className="text-[clamp(1.4rem,2.3vw,1.95rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-[#F5F2F8]">
+                                  {project.title}
+                                </p>
+                                <div className="mt-4 h-[1.5px] w-12 bg-[#A292B8] transition-all duration-300 group-hover:w-24" />
+                              </div>
+                            )}
+
+                            <div className="flex items-center justify-between text-[12px] text-[#E6E0EE]/85">
+                              <span>{project.category}</span>
+                              <span className="font-medium text-[#F5F2F8] transition-colors group-hover:text-[#C6BCD4]">
+                                View details &rarr;
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="mt-4 flex flex-1 flex-col justify-between">
+                          <div>
+                            <div className="flex items-center gap-2 text-[13px] text-[#5C544D] dark:text-[#B0A79E]">
+                              <span>{project.client}</span>
+                              <span aria-hidden="true">&middot;</span>
+                              <span className="font-mono tabular-nums">{project.year}</span>
+                            </div>
+                            <div className="mt-1.5 flex items-start justify-between gap-4">
+                              <h3 className="text-[20px] font-semibold tracking-[-0.015em] text-[#1C1917] transition-colors group-hover:text-[#A4552C] dark:text-[#F0ECE6] dark:group-hover:text-[#D47E50]">
+                                {project.title}
+                              </h3>
+                              <ArrowUpRight
+                                className="mt-1 h-5 w-5 shrink-0 text-[#5C544D] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#A4552C] dark:text-[#B0A79E] dark:group-hover:text-[#D47E50]"
+                                aria-hidden="true"
+                              />
+                            </div>
+                            <p className="mt-2 max-w-[58ch] text-[14px] leading-[1.6] text-[#5C544D] dark:text-[#B0A79E]">
+                              {project.summary}
+                            </p>
+                          </div>
+                        </div>
+                      </button>
+                    </article>
+                  </RevealBlock>
+                );
+              })}
+            </div>
+          )
+        ) : (
+          <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12">
+            {filteredSlots.map((slot, idx) => {
+              const isWide = activeFilter === 'All' && (idx === 0 || idx === 5);
+              const colSpan = isWide ? 'lg:col-span-7' : 'lg:col-span-5';
+              const aspect = isWide ? 'aspect-[16/9]' : 'aspect-[4/3]';
+              const isDarkSurface = idx % 2 === 0;
+
+              return (
+                <RevealBlock key={slot.id} delayMs={idx * 45} className={colSpan}>
+                  <article className="group h-full">
+                    <button
+                      type="button"
+                      onClick={() => onSelectSlot(slot)}
+                      className="flex h-full w-full flex-col text-left cursor-pointer"
                     >
                       <div
-                        className={`flex items-center justify-between text-[12px] ${
+                        className={`relative flex w-full flex-col justify-between overflow-hidden rounded-2xl border p-6 transition-transform duration-300 group-hover:scale-[1.01] sm:p-8 ${aspect} ${
                           isDarkSurface
-                            ? 'text-[#E8E4E0]/70'
-                            : 'text-[#5C544D] dark:text-[#B0A79E]'
+                            ? 'border-[#1C1917]/10 bg-[#1C1917] text-[#F2EFEA] dark:border-[#F0ECE6]/10 dark:bg-[#121110]'
+                            : 'border-[#1C1917]/10 bg-[#DFD9D2] text-[#1C1917] dark:border-[#F0ECE6]/10 dark:bg-[#262320] dark:text-[#F0ECE6]'
                         }`}
                       >
-                        <span
-                          className={`font-mono tabular-nums ${
+                        <div
+                          className={`flex items-center justify-between text-[12px] ${
                             isDarkSurface
-                              ? 'text-[#D47E50]'
-                              : 'text-[#A4552C] dark:text-[#D47E50]'
+                              ? 'text-[#E8E4E0]/70'
+                              : 'text-[#5C544D] dark:text-[#B0A79E]'
                           }`}
                         >
-                          Slot {slot.index}
-                        </span>
-                        <span>Awaiting media &amp; live link</span>
-                      </div>
-
-                      <div className="my-auto py-4">
-                        <p className="text-[clamp(1.4rem,2.3vw,1.95rem)] font-semibold leading-[1.16] tracking-[-0.02em]">
-                          {slot.title}
-                        </p>
-                        <div className="mt-4 h-[1.5px] w-12 bg-[#A4552C] transition-all duration-300 group-hover:w-24 dark:bg-[#D47E50]" />
-                      </div>
-
-                      <div
-                        className={`flex items-center justify-between text-[12px] ${
-                          isDarkSurface
-                            ? 'text-[#E8E4E0]/70'
-                            : 'text-[#5C544D] dark:text-[#B0A79E]'
-                        }`}
-                      >
-                        <span>{slot.category}</span>
-                        <span
-                          className={`font-medium transition-colors ${
-                            isDarkSurface
-                              ? 'text-[#F2EFEA] group-hover:text-[#D47E50]'
-                              : 'text-[#1C1917] group-hover:text-[#A4552C] dark:text-[#F0ECE6] dark:group-hover:text-[#D47E50]'
-                          }`}
-                        >
-                          Inspect fields &rarr;
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 flex flex-1 flex-col justify-between">
-                      <div>
-                        <div className="flex items-center gap-2 text-[13px] text-[#5C544D] dark:text-[#B0A79E]">
-                          <span>{slot.category}</span>
-                          <span aria-hidden="true">&middot;</span>
-                          <span className="font-mono tabular-nums">{slot.yearLabel}</span>
+                          <span
+                            className={`font-mono tabular-nums ${
+                              isDarkSurface
+                                ? 'text-[#D47E50]'
+                                : 'text-[#A4552C] dark:text-[#D47E50]'
+                            }`}
+                          >
+                            Slot {slot.index}
+                          </span>
+                          <span>Awaiting media &amp; live link</span>
                         </div>
-                        <div className="mt-1.5 flex items-start justify-between gap-4">
-                          <h3 className="text-[20px] font-semibold tracking-[-0.015em] text-[#1C1917] transition-colors group-hover:text-[#A4552C] dark:text-[#F0ECE6] dark:group-hover:text-[#D47E50]">
+
+                        <div className="my-auto py-4">
+                          <p className="text-[clamp(1.4rem,2.3vw,1.95rem)] font-semibold leading-[1.16] tracking-[-0.02em]">
                             {slot.title}
-                          </h3>
-                          <ArrowUpRight
-                            className="mt-1 h-5 w-5 shrink-0 text-[#5C544D] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#A4552C] dark:text-[#B0A79E] dark:group-hover:text-[#D47E50]"
-                            aria-hidden="true"
-                          />
+                          </p>
+                          <div className="mt-4 h-[1.5px] w-12 bg-[#A4552C] transition-all duration-300 group-hover:w-24 dark:bg-[#D47E50]" />
                         </div>
-                        <p className="mt-2 max-w-[58ch] text-[14px] leading-[1.6] text-[#5C544D] dark:text-[#B0A79E]">
-                          {slot.summary}
-                        </p>
+
+                        <div
+                          className={`flex items-center justify-between text-[12px] ${
+                            isDarkSurface
+                              ? 'text-[#E8E4E0]/70'
+                              : 'text-[#5C544D] dark:text-[#B0A79E]'
+                          }`}
+                        >
+                          <span>{slot.category}</span>
+                          <span
+                            className={`font-medium transition-colors ${
+                              isDarkSurface
+                                ? 'text-[#F2EFEA] group-hover:text-[#D47E50]'
+                                : 'text-[#1C1917] group-hover:text-[#A4552C] dark:text-[#F0ECE6] dark:group-hover:text-[#D47E50]'
+                            }`}
+                          >
+                            Inspect fields &rarr;
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  </button>
-                </article>
-              </RevealBlock>
-            );
-          })}
-        </div>
+
+                      <div className="mt-4 flex flex-1 flex-col justify-between">
+                        <div>
+                          <div className="flex items-center gap-2 text-[13px] text-[#5C544D] dark:text-[#B0A79E]">
+                            <span>{slot.category}</span>
+                            <span aria-hidden="true">&middot;</span>
+                            <span className="font-mono tabular-nums">{slot.yearLabel}</span>
+                          </div>
+                          <div className="mt-1.5 flex items-start justify-between gap-4">
+                            <h3 className="text-[20px] font-semibold tracking-[-0.015em] text-[#1C1917] transition-colors group-hover:text-[#A4552C] dark:text-[#F0ECE6] dark:group-hover:text-[#D47E50]">
+                              {slot.title}
+                            </h3>
+                            <ArrowUpRight
+                              className="mt-1 h-5 w-5 shrink-0 text-[#5C544D] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#A4552C] dark:text-[#B0A79E] dark:group-hover:text-[#D47E50]"
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <p className="mt-2 max-w-[58ch] text-[14px] leading-[1.6] text-[#5C544D] dark:text-[#B0A79E]">
+                            {slot.summary}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  </article>
+                </RevealBlock>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );

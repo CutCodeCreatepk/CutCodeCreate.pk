@@ -1,10 +1,19 @@
 import { ArrowUp, Instagram, Mail, MessageCircle } from 'lucide-react';
 import { BRAND } from '../data/portfolioData';
+import { DEFAULT_SITE_CONFIG, sanitizeHttpUrl, type SiteConfigData } from '../types/cms';
 
-export default function Footer() {
+interface FooterProps {
+  siteConfig?: SiteConfigData;
+}
+
+export default function Footer({ siteConfig = DEFAULT_SITE_CONFIG }: FooterProps) {
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const whatsappHref = sanitizeHttpUrl(siteConfig.whatsappUrl) || BRAND.whatsappUrl;
+  const instagramHref = sanitizeHttpUrl(siteConfig.instagramUrl) || BRAND.instagramUrl;
+  const mailHref = siteConfig.email ? `mailto:${siteConfig.email}` : BRAND.emailUrl;
 
   return (
     <footer className="border-t border-transparent bg-[#1C1917] text-[#E8E4E0] transition-colors duration-300 dark:border-[#F0ECE6]/10 dark:bg-[#11100F]">
@@ -14,39 +23,39 @@ export default function Footer() {
             <p className="text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-[#F2EFEA]">
               {BRAND.name}
             </p>
-            <p className="mt-2 text-[15px] text-[#D47E50]">{BRAND.tagline}</p>
+            <p className="mt-2 text-[15px] text-[#D47E50]">{siteConfig.tagline}</p>
             <p className="mt-3 max-w-sm text-[14px] leading-[1.6] text-[#E8E4E0]/70">
-              Zaviyaar Bin Yaser &amp; Hassan Ali &middot; {BRAND.location}
+              Zaviyaar Bin Yaser &amp; Hassan Ali &middot; {siteConfig.location}
             </p>
 
             {/* Direct Clickable Contact Actions */}
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <a
-                href={BRAND.emailUrl}
+                href={mailHref}
                 className="group inline-flex min-h-[40px] items-center gap-2 rounded-md border border-[#F2EFEA]/16 bg-[#F2EFEA]/6 px-3.5 py-2 text-[13px] font-medium text-[#F2EFEA] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D47E50] hover:bg-[#D47E50] hover:text-[#141210]"
               >
                 <Mail className="h-4 w-4 text-[#D47E50] transition-colors group-hover:text-[#141210]" aria-hidden="true" />
-                {BRAND.email}
+                {siteConfig.email}
               </a>
 
               <a
-                href={BRAND.whatsappUrl}
+                href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group inline-flex min-h-[40px] items-center gap-2 rounded-md border border-[#F2EFEA]/16 bg-[#F2EFEA]/6 px-3.5 py-2 text-[13px] font-medium text-[#F2EFEA] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D47E50] hover:bg-[#D47E50] hover:text-[#141210]"
               >
                 <MessageCircle className="h-4 w-4 text-[#D47E50] transition-colors group-hover:text-[#141210]" aria-hidden="true" />
-                {BRAND.whatsappDisplay}
+                {siteConfig.whatsappDisplay}
               </a>
 
               <a
-                href={BRAND.instagramUrl}
+                href={instagramHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group inline-flex min-h-[40px] items-center gap-2 rounded-md border border-[#F2EFEA]/16 bg-[#F2EFEA]/6 px-3.5 py-2 text-[13px] font-medium text-[#F2EFEA] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D47E50] hover:bg-[#D47E50] hover:text-[#141210]"
               >
                 <Instagram className="h-4 w-4 text-[#D47E50] transition-colors group-hover:text-[#141210]" aria-hidden="true" />
-                @{BRAND.instagramHandle}
+                @{siteConfig.instagramHandle}
               </a>
             </div>
           </div>
