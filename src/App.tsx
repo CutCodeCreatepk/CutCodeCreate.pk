@@ -71,12 +71,16 @@ export default function App() {
 
   // Sync #admin and #room/* routes with URL hash (supports browser Back/Forward)
   useEffect(() => {
-    const onHashChange = () => {
+    const syncRoute = () => {
       setIsAdminRoute(checkIsAdminHash());
       setActiveRoom(getRoomFromHash());
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+    };
   }, []);
 
   // Keep distinct browser tab title across Public, Dedicated Rooms, and Admin Studio
@@ -300,22 +304,24 @@ export default function App() {
     return (
       <div className="relative min-h-screen bg-[#E8E4E0] text-[#1C1917] transition-colors duration-300 dark:bg-[#161514] dark:text-[#F0ECE6]">
         <PullCordSwitch isDark={isDark} onToggle={() => setIsDark((prev) => !prev)} />
-        <RoomPageView
-          room={activeRoom}
-          siteConfig={siteConfig}
-          liveProjects={liveProjects}
-          prefilledService={prefilledService}
-          onBackToWall={handleBackToDoorWall}
-          onSwitchRoom={handleNavigateRoom}
-          onSelectSlot={(slot) => {
-            setSelectedLiveProjectId(null);
-            setSelectedSlotId(slot.id);
-          }}
-          onSelectLiveProject={(project) => {
-            setSelectedSlotId(null);
-            setSelectedLiveProjectId(project.id);
-          }}
-        />
+        <ErrorBoundary>
+          <RoomPageView
+            room={activeRoom}
+            siteConfig={siteConfig}
+            liveProjects={liveProjects}
+            prefilledService={prefilledService}
+            onBackToWall={handleBackToDoorWall}
+            onSwitchRoom={handleNavigateRoom}
+            onSelectSlot={(slot) => {
+              setSelectedLiveProjectId(null);
+              setSelectedSlotId(slot.id);
+            }}
+            onSelectLiveProject={(project) => {
+              setSelectedSlotId(null);
+              setSelectedLiveProjectId(project.id);
+            }}
+          />
+        </ErrorBoundary>
         <ProjectLightbox
           project={selectedProject}
           liveProject={selectedLiveProject}

@@ -22,6 +22,12 @@ export default function RevealBlock({
       return;
     }
 
+    const rect = node.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.96 && rect.bottom > 0) {
+      setVisible(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -31,7 +37,7 @@ export default function RevealBlock({
           }
         });
       },
-      { threshold: 0.12, rootMargin: '0px 0px -32px 0px' },
+      { threshold: 0.08, rootMargin: '0px 0px -16px 0px' },
     );
 
     observer.observe(node);

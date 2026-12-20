@@ -32,6 +32,7 @@ export default function DoorWallHero({
   const previewOpenedAtRef = useRef<number>(0);
   const lastOpenedDoorIdRef = useRef<string | null>(null);
   const isTouchPointerRef = useRef<boolean>(false);
+  const isEnteringRef = useRef<boolean>(false);
   const doorWallRef = useRef<HTMLDivElement | null>(null);
   const doorButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -54,15 +55,19 @@ export default function DoorWallHero({
   };
 
   useEffect(() => {
+    isEnteringRef.current = enteringDoor !== null;
+  }, [enteringDoor]);
+
+  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !enteringDoor) {
+      if (event.key === 'Escape' && !isEnteringRef.current) {
         setHoveredDoorId(null);
         setPinnedDoorId(null);
       }
     };
 
     const handleClickOutside = (event: MouseEvent) => {
-      if (enteringDoor) return;
+      if (isEnteringRef.current) return;
       if (doorWallRef.current && !doorWallRef.current.contains(event.target as Node)) {
         setPinnedDoorId(null);
       }
@@ -76,7 +81,7 @@ export default function DoorWallHero({
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [enteringDoor]);
+  }, []);
 
   const markPreviewOpened = (doorId: string) => {
     if (lastOpenedDoorIdRef.current !== doorId) {
@@ -144,15 +149,17 @@ export default function DoorWallHero({
     const dy = rect ? rect.top + rect.height / 2 - vh / 2 : 0;
     const scale = Math.max(vw / Math.max(width, 1), vh / Math.max(height, 1)) * 1.65;
 
+    isEnteringRef.current = true;
     setEnteringDoor({ door, dx, dy, width, height, scale });
 
     enterTimerRef.current = window.setTimeout(() => {
+      enterTimerRef.current = null;
+      isEnteringRef.current = false;
       setPinnedDoorId(null);
       setHoveredDoorId(null);
       lastOpenedDoorIdRef.current = null;
       onEnterDoor(door);
-      setEnteringDoor(null);
-    }, 760);
+    }, 740);
   };
 
   const handleDoorClick = (door: DoorItem) => {
