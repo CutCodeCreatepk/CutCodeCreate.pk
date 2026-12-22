@@ -56,7 +56,9 @@ export interface ProjectRecord {
   liveUrl: string;
   imageUrl: string;
   videoUrl?: string;
+  mutedVideo?: boolean;
   aspectHint?: 'vertical' | 'landscape';
+  screenshots?: Array<{ url: string; caption?: string }>;
   deliverables: string[];
   published: boolean;
   createdAt: Timestamp | null;

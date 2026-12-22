@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { ArrowLeft, ArrowRight, ExternalLink, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, ExternalLink, VolumeX, X } from 'lucide-react';
 import type { ProjectSlotItem } from '../data/portfolioData';
 import { sanitizeHttpUrl, sanitizeMediaUrl, type ProjectRecord } from '../types/cms';
 
@@ -23,6 +23,13 @@ export default function ProjectLightbox({
   onStartSimilar,
 }: ProjectLightboxProps) {
   const isOpen = Boolean(project || liveProject);
+  const [activeMediaIndex, setActiveMediaIndex] = useState<number>(0);
+
+  const activeItemKey = liveProject?.id ?? project?.id ?? '';
+
+  useEffect(() => {
+    setActiveMediaIndex(0);
+  }, [activeItemKey]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -55,9 +62,36 @@ export default function ProjectLightbox({
   const safeImageUrl = liveProject ? sanitizeMediaUrl(liveProject.imageUrl) : '';
   const safeVideoUrl = liveProject ? sanitizeMediaUrl(liveProject.videoUrl) : '';
   const isVerticalVideo = Boolean(safeVideoUrl && liveProject?.aspectHint === 'vertical');
+  const isMutedVideo = Boolean(liveProject?.mutedVideo);
   const safeLiveUrl = liveProject ? sanitizeHttpUrl(liveProject.liveUrl) : '';
   const listHeading = liveProject ? 'Deliverables' : 'Case Study Details Ready to Populate';
   const listItems = liveProject ? liveProject.deliverables : project!.fieldsReady;
+
+  const safeScreenshots = (liveProject?.screenshots ?? [])
+    .map((shot) => ({
+      url: sanitizeMediaUrl(shot.url),
+      caption: shot.caption || 'Screenshot',
+    }))
+    .filter((shot) => Boolean(shot.url));
+
+  const mediaSlides: Array<{ type: 'video' | 'image'; url: string; label: string }> = [];
+  if (safeVideoUrl) {
+    mediaSlides.push({
+      type: 'video',
+      url: safeVideoUrl,
+      label: isVerticalVideo ? 'Reel Video' : 'Site Walkthrough',
+    });
+  }
+  if (safeScreenshots.length > 0) {
+    if (!safeVideoUrl && safeImageUrl) {
+      mediaSlides.push({ type: 'image', url: safeImageUrl, label: 'Overview' });
+    }
+    safeScreenshots.forEach((shot) => {
+      mediaSlides.push({ type: 'image', url: shot.url, label: shot.caption });
+    });
+  }
+  const activeSlide =
+    mediaSlides.length > 0 ? mediaSlides[Math.min(activeMediaIndex, mediaSlides.length - 1)] : null;
 
   return (
     <div
@@ -101,9 +135,9 @@ export default function ProjectLightbox({
             {clientLabel} &middot; {categoryDisplay} &middot; Year: {yearLabel}
           </p>
 
-          {safeVideoUrl ? (
-            <div className="relative mt-7 flex items-center justify-center overflow-hidden rounded-xl border border-[#1C1917]/12 bg-[#171321] p-4 sm:p-6 dark:border-[#F0ECE6]/12">
-              {safeImageUrl && (
+          {activeSlide?.type === 'video' || (!activeSlide && safeVideoUrl) ? (
+            <div className="relative mt-7 flex flex-col items-center justify-center overflow-hidden rounded-xl border border-[#1C1917]/12 bg-[#171321] p-4 sm:p-6 dark:border-[#F0ECE6]/12">
+              {safeImageUrl && isVerticalVideo && (
                 <img
                   src={safeImageUrl}
                   alt=""
@@ -118,14 +152,56 @@ export default function ProjectLightbox({
                 controls
                 playsInline
                 preload="metadata"
+                autoPlay={isMutedVideo}
+                loop={isMutedVideo}
+                muted={isMutedVideo}
+                controlsList={isMutedVideo ? 'nodownload noplaybackrate' : undefined}
+                onVolumeChange={
+                  isMutedVideo
+                    ? (e) => {
+                        if (!e.currentTarget.muted || e.currentTarget.volume !== 0) {
+                          e.currentTarget.muted = true;
+                          e.currentTarget.volume = 0;
+                        }
+                      }
+                    : undefined
+                }
                 className={`relative z-10 rounded-lg bg-black shadow-[0_20px_60px_rgba(0,0,0,0.55)] ${
                   isVerticalVideo
                     ? 'max-h-[560px] w-auto max-w-full aspect-[9/16]'
-                    : 'aspect-[16/9] w-full'
+                    : 'w-full aspect-[16/9] object-contain'
                 }`}
               >
                 Your browser does not support embedded video playback.
               </video>
+              {isMutedVideo && (
+                <p className="relative z-10 mt-3 inline-flex items-center gap-1.5 text-[12px] font-medium text-[#C6BCD4]/80">
+                  <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                  Audio removed — silent screen recording
+                </p>
+              )}
+            </div>
+          ) : activeSlide?.type === 'image' ? (
+            <div className="mt-7 overflow-hidden rounded-xl border border-[#1C1917]/12 bg-[#171321] dark:border-[#F0ECE6]/12">
+              <img
+                src={activeSlide.url}
+                alt={`${title} — ${activeSlide.label}`}
+                className="aspect-[16/9] w-full object-contain bg-[#110E19]"
+              />
+            </div>
+          ) : safeImageUrl && liveProject?.aspectHint === 'vertical' ? (
+            <div className="relative mt-7 flex items-center justify-center overflow-hidden rounded-xl border border-[#1C1917]/12 bg-[#171321] p-4 sm:p-6 dark:border-[#F0ECE6]/12">
+              <img
+                src={safeImageUrl}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-26 blur-2xl"
+              />
+              <img
+                src={safeImageUrl}
+                alt={title}
+                className="relative z-10 max-h-[600px] w-auto max-w-full rounded-lg border border-[#F5F2F8]/18 object-contain shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
+              />
             </div>
           ) : safeImageUrl ? (
             <div className="mt-7 overflow-hidden rounded-xl border border-[#1C1917]/12 bg-[#171321] dark:border-[#F0ECE6]/12">
@@ -149,6 +225,30 @@ export default function ProjectLightbox({
               <span className="text-[12px] text-[#E6E0EE]/58">
                 {isLive ? `CutCodeCreate.pk · ${yearLabel}` : 'CutCodeCreate.pk Case Study Template'}
               </span>
+            </div>
+          )}
+
+          {mediaSlides.length > 1 && (
+            <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Project media gallery">
+              {mediaSlides.map((slide, idx) => {
+                const active = activeMediaIndex === idx;
+                return (
+                  <button
+                    key={`${slide.type}-${slide.url}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveMediaIndex(idx)}
+                    className={`min-h-[38px] rounded-md border px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'border-[#1C1917] bg-[#1C1917] text-[#F7F4F0] dark:border-[#F0ECE6] dark:bg-[#F0ECE6] dark:text-[#161514]'
+                        : 'border-[#1C1917]/16 bg-transparent text-[#5C544D] hover:border-[#1C1917]/40 hover:text-[#1C1917] dark:border-[#F0ECE6]/16 dark:text-[#B0A79E] dark:hover:border-[#F0ECE6]/40 dark:hover:text-[#F0ECE6]'
+                    }`}
+                  >
+                    {slide.label}
+                  </button>
+                );
+              })}
             </div>
           )}
 

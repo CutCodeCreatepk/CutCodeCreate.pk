@@ -110,6 +110,7 @@ export default function WorkSection({
                 const safeImageUrl = sanitizeMediaUrl(project.imageUrl);
                 const safeVideoUrl = sanitizeMediaUrl(project.videoUrl);
                 const isVerticalVideo = Boolean(safeVideoUrl && project.aspectHint === 'vertical');
+                const isVerticalPoster = Boolean(!safeVideoUrl && safeImageUrl && project.aspectHint === 'vertical');
                 const categoryDisplay = project.categoryLabel || project.category;
                 const indexLabel = String(idx + 1).padStart(2, '0');
 
@@ -168,18 +169,50 @@ export default function WorkSection({
                                 </div>
                               </div>
                             </>
+                          ) : isVerticalPoster ? (
+                            <>
+                              <img
+                                src={safeImageUrl}
+                                alt=""
+                                aria-hidden="true"
+                                loading="lazy"
+                                className="absolute inset-0 h-full w-full scale-110 object-cover opacity-38 blur-2xl"
+                              />
+                              <div
+                                className="absolute inset-0 bg-gradient-to-t from-[#171321]/90 via-[#171321]/30 to-[#171321]/60"
+                                aria-hidden="true"
+                              />
+                              <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-5 sm:p-7">
+                                <img
+                                  src={safeImageUrl}
+                                  alt={project.title}
+                                  loading="lazy"
+                                  className="h-full w-auto max-w-full rounded-lg border border-[#F5F2F8]/20 object-contain shadow-[0_18px_48px_rgba(0,0,0,0.55)] transition-transform duration-500 group-hover:scale-[1.03]"
+                                />
+                              </div>
+                            </>
                           ) : safeImageUrl ? (
                             <>
                               <img
                                 src={safeImageUrl}
                                 alt={project.title}
                                 loading="lazy"
-                                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                                className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
                               />
                               <div
-                                className="absolute inset-0 bg-gradient-to-t from-[#171321]/85 via-[#171321]/25 to-[#171321]/40"
+                                className="absolute inset-0 bg-gradient-to-t from-[#171321]/85 via-[#171321]/18 to-[#171321]/45"
                                 aria-hidden="true"
                               />
+                              {safeVideoUrl && (
+                                <div
+                                  className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                                  aria-hidden="true"
+                                >
+                                  <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#F5F2F8]/45 bg-[#171321]/78 text-[#F5F2F8] shadow-lg backdrop-blur-sm transition-transform duration-200 group-hover:scale-110 group-hover:bg-[#A4552C] dark:group-hover:bg-[#C66F42] dark:group-hover:text-[#141210]">
+                                    <Play className="ml-0.5 h-5 w-5 fill-current" />
+                                  </span>
+                                </div>
+                              )}
                             </>
                           ) : null}
 
@@ -188,7 +221,15 @@ export default function WorkSection({
                               <span className="font-mono tabular-nums text-[#C6BCD4]">
                                 {indexLabel}
                               </span>
-                              <span>{isVerticalVideo ? `9:16 Reel · ${project.year}` : project.year}</span>
+                              <span>
+                                {isVerticalVideo
+                                  ? `9:16 Reel · ${project.year}`
+                                  : isVerticalPoster
+                                    ? `Poster · ${project.year}`
+                                    : safeVideoUrl
+                                      ? `Live Demo · ${project.year}`
+                                      : project.year}
+                              </span>
                             </div>
 
                             {!safeImageUrl && !isVerticalVideo && (
@@ -203,7 +244,13 @@ export default function WorkSection({
                             <div className="flex items-center justify-between gap-3 text-[12px] text-[#E6E0EE]/90">
                               <span className="truncate">{categoryDisplay}</span>
                               <span className="shrink-0 font-medium text-[#F5F2F8] transition-colors group-hover:text-[#C6BCD4]">
-                                {safeVideoUrl ? 'Watch reel →' : 'View details →'}
+                                {isVerticalVideo
+                                  ? 'Watch reel →'
+                                  : isVerticalPoster
+                                    ? 'View poster →'
+                                    : safeVideoUrl
+                                      ? 'Watch demo →'
+                                      : 'View details →'}
                               </span>
                             </div>
                           </div>

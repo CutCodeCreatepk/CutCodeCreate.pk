@@ -339,8 +339,6 @@ export const PROJECT_FILTERS: Array<'All' | ServiceCategory> = [
   'Video Editing',
   'Graphic Design',
   'Social Media Creatives',
-  'Brand Identity Design',
-  'Digital Content Creation',
 ];
 
 export const PROJECT_SLOTS: ProjectSlotItem[] = [
@@ -513,12 +511,44 @@ export interface FeaturedProjectItem {
   summary: string;
   liveUrl: string;
   imageUrl: string;
-  videoUrl: string;
+  videoUrl?: string;
+  mutedVideo?: boolean;
   aspectHint: 'vertical' | 'landscape';
+  screenshots?: Array<{ url: string; caption?: string }>;
   deliverables: string[];
 }
 
 export const FEATURED_PROJECTS: FeaturedProjectItem[] = [
+  {
+    id: 'zevora-tech-ecommerce',
+    title: 'ZevoraTech – Modern E-commerce Website',
+    category: 'Website Design & Development',
+    client: 'ZevoraTech',
+    year: '2026',
+    summary:
+      'Designed and developed a modern, premium-looking e-commerce website for ZevoraTech, focused on showcasing technology products through an engaging interface and smooth browsing experience.',
+    liveUrl: 'https://zevora-tech.vercel.app/',
+    imageUrl: '/assets/videos/zevora-tech-hero.jpg',
+    videoUrl: '/assets/videos/zevora-tech-demo-silent.mp4',
+    mutedVideo: true,
+    aspectHint: 'landscape',
+    screenshots: [
+      {
+        url: '/assets/aistudio/ss1zevora_09eacec2.png',
+        caption: 'Storefront Catalog',
+      },
+      {
+        url: '/assets/aistudio/ss2zevora_1e3f9b73.png',
+        caption: 'Interactive FAQ Guide',
+      },
+    ],
+    deliverables: [
+      'Modern and responsive website design.',
+      'Clean, product-focused UI and layout.',
+      'Interactive elements and smooth user experience.',
+      'Optimized structure for desktop and mobile devices.',
+    ],
+  },
   {
     id: 'creator-confidence-reel',
     title: 'Creator Confidence – Social Media Reel',
@@ -557,6 +587,60 @@ export const FEATURED_PROJECTS: FeaturedProjectItem[] = [
       'Professional video editing with carefully selected clips and seamless transitions.',
       'Animated typography, synchronized subtitles and engaging text animations.',
       'Cinematic storytelling with visual pacing and a polished social-media-ready format.',
+    ],
+  },
+  {
+    id: 'porsche-gt3-rs-poster',
+    title: 'Porsche GT3 RS – Automotive Poster Design',
+    category: 'Graphic Design',
+    categoryLabel: 'Graphic Design / Automotive Advertisement',
+    client: 'Porsche',
+    year: '2026',
+    summary:
+      "A premium automotive promotional poster featuring the Porsche 911 GT3 RS, designed with bold typography, a vibrant yellow theme and a high-end visual composition to highlight the car's performance and luxury.",
+    liveUrl: '',
+    imageUrl: '/assets/aistudio/11_a10fac69.jpg',
+    aspectHint: 'vertical',
+    deliverables: [
+      'Premium automotive poster design with bold typography and professional layout.',
+      'High-quality car imagery, performance specifications and branding elements.',
+      'Custom yellow and black color scheme with a luxury advertising aesthetic.',
+    ],
+  },
+  {
+    id: 'coffee-boba-advertisement',
+    title: 'Coffee Boba – Product Advertisement',
+    category: 'Graphic Design',
+    categoryLabel: 'Graphic Design / Product Advertisement',
+    client: 'NAKOA',
+    year: '2026',
+    summary:
+      'A creative product advertisement showcasing Coffee Boba with an attractive caramel-brown color palette, realistic product presentation and floating coffee beans and blueberries to create an eye-catching promotional design.',
+    liveUrl: '',
+    imageUrl: '/assets/aistudio/22_4e7ebffd.jpg',
+    aspectHint: 'vertical',
+    deliverables: [
+      'Creative product-focused advertising poster.',
+      'Realistic product composition with floating ingredients and visual effects.',
+      'Professional typography, branding and promotional elements.',
+    ],
+  },
+  {
+    id: 'hot-delicious-burger-poster',
+    title: 'Hot & Delicious – Burger Advertisement',
+    category: 'Graphic Design',
+    categoryLabel: 'Graphic Design / Food & Restaurant Advertisement',
+    client: 'Burger Promotional Concept',
+    year: '2026',
+    summary:
+      "An eye-catching food advertisement featuring a delicious crispy chicken burger, designed with bold green typography, an attractive black background and promotional discount elements to grab customers' attention.",
+    liveUrl: '',
+    imageUrl: '/assets/aistudio/33_02456d6b.jpg',
+    aspectHint: 'vertical',
+    deliverables: [
+      'High-quality food promotional poster design.',
+      'Creative burger composition with realistic food imagery.',
+      'Bold typography, discount offer elements and a vibrant green-and-black theme.',
     ],
   },
 ];
