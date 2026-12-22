@@ -643,4 +643,22 @@ export const FEATURED_PROJECTS: FeaturedProjectItem[] = [
       'Bold typography, discount offer elements and a vibrant green-and-black theme.',
     ],
   },
+  {
+    id: 'blueberry-lemonade-poster',
+    title: 'Blueberry Lemonade – Promotional Poster',
+    category: 'Graphic Design',
+    categoryLabel: 'Graphic Design / Advertising Poster',
+    client: 'Dave Drinks',
+    year: '2026',
+    summary:
+      'A vibrant and eye-catching promotional poster designed for Dave Drinks to showcase its Blueberry Lemonade. Featuring refreshing fruit visuals, bold typography, and an attractive blue-purple color palette to create a premium beverage advertising experience.',
+    liveUrl: '',
+    imageUrl: '/assets/aistudio/44_bee89d59.jpg',
+    aspectHint: 'vertical',
+    deliverables: [
+      'Custom promotional poster design with creative product presentation and high-quality visual composition.',
+      'Bold typography, vibrant color grading, and realistic fruit and beverage imagery.',
+      'Professional advertising layout designed to attract attention across digital and social media platforms.',
+    ],
+  },
 ];
