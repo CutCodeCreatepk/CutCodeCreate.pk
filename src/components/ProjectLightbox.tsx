@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ArrowLeft, ArrowRight, ExternalLink, X } from 'lucide-react';
 import type { ProjectSlotItem } from '../data/portfolioData';
-import { sanitizeHttpUrl, type ProjectRecord } from '../types/cms';
+import { sanitizeHttpUrl, sanitizeMediaUrl, type ProjectRecord } from '../types/cms';
 
 interface ProjectLightboxProps {
   project: ProjectSlotItem | null;
@@ -47,11 +47,14 @@ export default function ProjectLightbox({
   const isLive = Boolean(liveProject);
   const title = liveProject ? liveProject.title : project!.title;
   const category = liveProject ? liveProject.category : project!.category;
+  const categoryDisplay = liveProject?.categoryLabel || category;
   const clientLabel = liveProject ? liveProject.client : project!.clientLabel;
   const yearLabel = liveProject ? liveProject.year : project!.yearLabel;
   const summary = liveProject ? liveProject.summary : project!.summary;
   const indexBadge = liveProject ? `Project ${liveIndexLabel}` : `Slot ${project!.index}`;
-  const safeImageUrl = liveProject ? sanitizeHttpUrl(liveProject.imageUrl) : '';
+  const safeImageUrl = liveProject ? sanitizeMediaUrl(liveProject.imageUrl) : '';
+  const safeVideoUrl = liveProject ? sanitizeMediaUrl(liveProject.videoUrl) : '';
+  const isVerticalVideo = Boolean(safeVideoUrl && liveProject?.aspectHint === 'vertical');
   const safeLiveUrl = liveProject ? sanitizeHttpUrl(liveProject.liveUrl) : '';
   const listHeading = liveProject ? 'Deliverables' : 'Case Study Details Ready to Populate';
   const listItems = liveProject ? liveProject.deliverables : project!.fieldsReady;
@@ -74,7 +77,7 @@ export default function ProjectLightbox({
               {indexBadge}
             </span>
             <span aria-hidden="true">&middot;</span>
-            <span>{category}</span>
+            <span className="truncate">{categoryDisplay}</span>
           </div>
 
           <button
@@ -95,10 +98,36 @@ export default function ProjectLightbox({
             {title}
           </h2>
           <p className="mt-3 text-[15px] text-[#5C544D] dark:text-[#B0A79E]">
-            {clientLabel} &middot; {category} &middot; Year: {yearLabel}
+            {clientLabel} &middot; {categoryDisplay} &middot; Year: {yearLabel}
           </p>
 
-          {safeImageUrl ? (
+          {safeVideoUrl ? (
+            <div className="relative mt-7 flex items-center justify-center overflow-hidden rounded-xl border border-[#1C1917]/12 bg-[#171321] p-4 sm:p-6 dark:border-[#F0ECE6]/12">
+              {safeImageUrl && (
+                <img
+                  src={safeImageUrl}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-22 blur-2xl"
+                />
+              )}
+              <video
+                key={safeVideoUrl}
+                src={safeVideoUrl}
+                poster={safeImageUrl || undefined}
+                controls
+                playsInline
+                preload="metadata"
+                className={`relative z-10 rounded-lg bg-black shadow-[0_20px_60px_rgba(0,0,0,0.55)] ${
+                  isVerticalVideo
+                    ? 'max-h-[560px] w-auto max-w-full aspect-[9/16]'
+                    : 'aspect-[16/9] w-full'
+                }`}
+              >
+                Your browser does not support embedded video playback.
+              </video>
+            </div>
+          ) : safeImageUrl ? (
             <div className="mt-7 overflow-hidden rounded-xl border border-[#1C1917]/12 bg-[#171321] dark:border-[#F0ECE6]/12">
               <img
                 src={safeImageUrl}
@@ -109,7 +138,7 @@ export default function ProjectLightbox({
           ) : (
             <div className="mt-7 flex aspect-[16/9] w-full flex-col justify-between rounded-xl border border-[#1C1917]/10 bg-[#171321] p-7 text-[#F5F2F8] dark:border-[#F0ECE6]/10 md:p-10">
               <span className="font-mono text-[12px] text-[#C6BCD4]">
-                {isLive ? category : 'Media Area Ready'}
+                {isLive ? categoryDisplay : 'Media Area Ready'}
               </span>
               <div>
                 <p className="text-[clamp(1.4rem,2.6vw,2.15rem)] font-semibold tracking-tight">
@@ -123,7 +152,7 @@ export default function ProjectLightbox({
             </div>
           )}
 
-          {safeImageUrl && (
+          {(safeVideoUrl || safeImageUrl) && (
             <p className="mt-6 max-w-[68ch] text-[15px] leading-[1.7] text-[#5C544D] dark:text-[#B0A79E]">
               {summary}
             </p>

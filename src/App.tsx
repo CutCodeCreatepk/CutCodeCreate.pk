@@ -30,6 +30,7 @@ import Footer from './components/Footer';
 import RevealBlock from './components/RevealBlock';
 import {
   BRAND,
+  FEATURED_PROJECTS,
   PROJECT_SLOTS,
   type DoorItem,
   type ProjectSlotItem,
@@ -211,6 +212,17 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
+  const allProjects = useMemo<ProjectRecord[]>(() => {
+    const featuredRecords: ProjectRecord[] = FEATURED_PROJECTS.map((item) => ({
+      ...item,
+      published: true,
+      createdAt: null,
+      updatedAt: null,
+    }));
+    const existingIds = new Set(liveProjects.map((p) => p.id));
+    return [...liveProjects, ...featuredRecords.filter((f) => !existingIds.has(f.id))];
+  }, [liveProjects]);
+
   const selectedSlotIndex = useMemo(
     () => PROJECT_SLOTS.findIndex((item) => item.id === selectedSlotId),
     [selectedSlotId],
@@ -220,12 +232,12 @@ export default function App() {
     selectedSlotIndex >= 0 ? PROJECT_SLOTS[selectedSlotIndex] : null;
 
   const selectedLiveIndex = useMemo(
-    () => liveProjects.findIndex((item) => item.id === selectedLiveProjectId),
-    [liveProjects, selectedLiveProjectId],
+    () => allProjects.findIndex((item) => item.id === selectedLiveProjectId),
+    [allProjects, selectedLiveProjectId],
   );
 
   const selectedLiveProject: ProjectRecord | null =
-    selectedLiveIndex >= 0 ? liveProjects[selectedLiveIndex] : null;
+    selectedLiveIndex >= 0 ? allProjects[selectedLiveIndex] : null;
 
   const handleOpenHire = (service?: string) => {
     setPrefilledService(service);
@@ -238,9 +250,9 @@ export default function App() {
   };
 
   const handlePrevProject = () => {
-    if (selectedLiveIndex >= 0 && liveProjects.length > 0) {
-      const prevIdx = (selectedLiveIndex - 1 + liveProjects.length) % liveProjects.length;
-      setSelectedLiveProjectId(liveProjects[prevIdx].id);
+    if (selectedLiveIndex >= 0 && allProjects.length > 0) {
+      const prevIdx = (selectedLiveIndex - 1 + allProjects.length) % allProjects.length;
+      setSelectedLiveProjectId(allProjects[prevIdx].id);
       return;
     }
     if (selectedSlotIndex >= 0) {
@@ -250,9 +262,9 @@ export default function App() {
   };
 
   const handleNextProject = () => {
-    if (selectedLiveIndex >= 0 && liveProjects.length > 0) {
-      const nextIdx = (selectedLiveIndex + 1) % liveProjects.length;
-      setSelectedLiveProjectId(liveProjects[nextIdx].id);
+    if (selectedLiveIndex >= 0 && allProjects.length > 0) {
+      const nextIdx = (selectedLiveIndex + 1) % allProjects.length;
+      setSelectedLiveProjectId(allProjects[nextIdx].id);
       return;
     }
     if (selectedSlotIndex >= 0) {
@@ -308,7 +320,7 @@ export default function App() {
           <RoomPageView
             room={activeRoom}
             siteConfig={siteConfig}
-            liveProjects={liveProjects}
+            liveProjects={allProjects}
             prefilledService={prefilledService}
             onBackToWall={handleBackToDoorWall}
             onSwitchRoom={handleNavigateRoom}
@@ -376,7 +388,7 @@ export default function App() {
         <AbilityCardsSection />
 
         <WorkSection
-          liveProjects={liveProjects}
+          liveProjects={allProjects}
           onSelectSlot={(slot) => {
             setSelectedLiveProjectId(null);
             setSelectedSlotId(slot.id);

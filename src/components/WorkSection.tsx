@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Play } from 'lucide-react';
 import {
   PROJECT_FILTERS,
   PROJECT_SLOTS,
   type ProjectSlotItem,
   type ServiceCategory,
 } from '../data/portfolioData';
-import { sanitizeHttpUrl, type ProjectRecord } from '../types/cms';
+import { sanitizeMediaUrl, type ProjectRecord } from '../types/cms';
 import RevealBlock from './RevealBlock';
 
 interface WorkSectionProps {
@@ -25,7 +25,10 @@ export default function WorkSection({
 
   const filteredLive = useMemo(() => {
     if (activeFilter === 'All') return liveProjects;
-    return liveProjects.filter((project) => project.category === activeFilter);
+    return liveProjects.filter(
+      (project) =>
+        project.category === activeFilter || project.secondaryCategory === activeFilter,
+    );
   }, [activeFilter, liveProjects]);
 
   const filteredSlots = useMemo(() => {
@@ -104,7 +107,10 @@ export default function WorkSection({
                 const colSpan =
                   filteredLive.length === 1 ? 'lg:col-span-8' : isWide ? 'lg:col-span-7' : 'lg:col-span-5';
                 const aspect = isWide || filteredLive.length === 1 ? 'aspect-[16/9]' : 'aspect-[4/3]';
-                const safeImageUrl = sanitizeHttpUrl(project.imageUrl);
+                const safeImageUrl = sanitizeMediaUrl(project.imageUrl);
+                const safeVideoUrl = sanitizeMediaUrl(project.videoUrl);
+                const isVerticalVideo = Boolean(safeVideoUrl && project.aspectHint === 'vertical');
+                const categoryDisplay = project.categoryLabel || project.category;
                 const indexLabel = String(idx + 1).padStart(2, '0');
 
                 return (
@@ -118,7 +124,51 @@ export default function WorkSection({
                         <div
                           className={`relative flex w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#A292B8]/20 bg-gradient-to-br from-[#171321] via-[#221B33] to-[#29213D] text-[#F5F2F8] transition-transform duration-300 group-hover:scale-[1.01] ${aspect}`}
                         >
-                          {safeImageUrl ? (
+                          {isVerticalVideo ? (
+                            <>
+                              {safeImageUrl && (
+                                <img
+                                  src={safeImageUrl}
+                                  alt=""
+                                  aria-hidden="true"
+                                  loading="lazy"
+                                  className="absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-2xl"
+                                />
+                              )}
+                              <div
+                                className="absolute inset-0 bg-gradient-to-t from-[#171321]/92 via-[#171321]/40 to-[#171321]/65"
+                                aria-hidden="true"
+                              />
+                              <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-5 sm:p-7">
+                                <div className="relative h-full aspect-[9/16] overflow-hidden rounded-xl border border-[#F5F2F8]/18 bg-[#0E0B14] shadow-[0_18px_48px_rgba(0,0,0,0.55)] transition-transform duration-500 group-hover:scale-[1.03]">
+                                  {safeImageUrl ? (
+                                    <img
+                                      src={safeImageUrl}
+                                      alt={project.title}
+                                      loading="lazy"
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : (
+                                    <video
+                                      src={safeVideoUrl}
+                                      muted
+                                      playsInline
+                                      preload="metadata"
+                                      className="h-full w-full object-cover"
+                                    />
+                                  )}
+                                  <div
+                                    className="absolute inset-0 flex items-center justify-center bg-black/18 transition-colors duration-200 group-hover:bg-black/8"
+                                    aria-hidden="true"
+                                  >
+                                    <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#F5F2F8]/40 bg-[#171321]/80 text-[#F5F2F8] shadow-lg backdrop-blur-sm transition-transform duration-200 group-hover:scale-110 group-hover:bg-[#A4552C] dark:group-hover:bg-[#C66F42] dark:group-hover:text-[#141210]">
+                                      <Play className="ml-0.5 h-5 w-5 fill-current" />
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            </>
+                          ) : safeImageUrl ? (
                             <>
                               <img
                                 src={safeImageUrl}
@@ -134,14 +184,14 @@ export default function WorkSection({
                           ) : null}
 
                           <div className="relative z-10 flex h-full flex-col justify-between p-6 sm:p-8">
-                            <div className="flex items-center justify-between text-[12px] text-[#E6E0EE]/82">
+                            <div className="flex items-center justify-between text-[12px] text-[#E6E0EE]/88">
                               <span className="font-mono tabular-nums text-[#C6BCD4]">
                                 {indexLabel}
                               </span>
-                              <span>{project.year}</span>
+                              <span>{isVerticalVideo ? `9:16 Reel · ${project.year}` : project.year}</span>
                             </div>
 
-                            {!safeImageUrl && (
+                            {!safeImageUrl && !isVerticalVideo && (
                               <div className="my-auto py-4">
                                 <p className="text-[clamp(1.4rem,2.3vw,1.95rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-[#F5F2F8]">
                                   {project.title}
@@ -150,10 +200,10 @@ export default function WorkSection({
                               </div>
                             )}
 
-                            <div className="flex items-center justify-between text-[12px] text-[#E6E0EE]/85">
-                              <span>{project.category}</span>
-                              <span className="font-medium text-[#F5F2F8] transition-colors group-hover:text-[#C6BCD4]">
-                                View details &rarr;
+                            <div className="flex items-center justify-between gap-3 text-[12px] text-[#E6E0EE]/90">
+                              <span className="truncate">{categoryDisplay}</span>
+                              <span className="shrink-0 font-medium text-[#F5F2F8] transition-colors group-hover:text-[#C6BCD4]">
+                                {safeVideoUrl ? 'Watch reel →' : 'View details →'}
                               </span>
                             </div>
                           </div>

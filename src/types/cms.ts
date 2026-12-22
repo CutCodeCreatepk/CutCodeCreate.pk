@@ -48,11 +48,15 @@ export interface ProjectRecord {
   id: string;
   title: string;
   category: ServiceCategory;
+  categoryLabel?: string;
+  secondaryCategory?: ServiceCategory;
   client: string;
   year: string;
   summary: string;
   liveUrl: string;
   imageUrl: string;
+  videoUrl?: string;
+  aspectHint?: 'vertical' | 'landscape';
   deliverables: string[];
   published: boolean;
   createdAt: Timestamp | null;
@@ -105,6 +109,20 @@ export function sanitizeHttpUrl(raw: string): string {
   } catch {
     return '';
   }
+}
+
+export function sanitizeMediaUrl(raw?: string): string {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (
+    trimmed.startsWith('/assets/') &&
+    !trimmed.startsWith('//') &&
+    !trimmed.includes('..')
+  ) {
+    return trimmed;
+  }
+  return sanitizeHttpUrl(trimmed);
 }
 
 export function getAuthErrorMessage(error: unknown): string {

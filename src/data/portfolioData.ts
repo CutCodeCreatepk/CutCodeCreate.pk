@@ -501,3 +501,42 @@ export const BUDGET_OPTIONS = [
   'Full Package',
   'Custom Budget',
 ];
+
+export interface FeaturedProjectItem {
+  id: string;
+  title: string;
+  category: ServiceCategory;
+  categoryLabel?: string;
+  secondaryCategory?: ServiceCategory;
+  client: string;
+  year: string;
+  summary: string;
+  liveUrl: string;
+  imageUrl: string;
+  videoUrl: string;
+  aspectHint: 'vertical' | 'landscape';
+  deliverables: string[];
+}
+
+export const FEATURED_PROJECTS: FeaturedProjectItem[] = [
+  {
+    id: 'creator-confidence-reel',
+    title: 'Creator Confidence – Social Media Reel',
+    category: 'Video Editing',
+    categoryLabel: 'Video Editing / Social Media Content',
+    secondaryCategory: 'Social Media Creatives',
+    client: 'Personal Brand / Content Creator',
+    year: '2026',
+    summary:
+      'A dynamic, creator-focused social media reel designed to deliver an engaging message through professional video editing, bold typography, and creative visual storytelling.',
+    liveUrl: '',
+    imageUrl: '/assets/videos/creator-confidence-poster.jpg',
+    videoUrl: '/assets/aistudio/467e2349cabe9e18cd890db460d0facd_720w_969d0e0e.mp4',
+    aspectHint: 'vertical',
+    deliverables: [
+      'Professional short-form video editing with smooth cuts and engaging transitions.',
+      'Animated text captions, typography, and creative visual effects.',
+      'Vertical 9:16 reel optimized for Instagram and social media engagement.',
+    ],
+  },
+];
