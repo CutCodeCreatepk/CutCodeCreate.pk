@@ -98,15 +98,31 @@ export default function WorkSection({
               current work.
             </div>
           ) : (
-            <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12">
+            <div
+              className={
+                activeFilter === 'Graphic Design'
+                  ? 'mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-7'
+                  : 'mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12'
+              }
+            >
               {filteredLive.map((project, idx) => {
+                const isGraphicGrid = activeFilter === 'Graphic Design';
                 const isWide =
                   activeFilter === 'All' &&
                   filteredLive.length > 1 &&
                   (idx === 0 || (filteredLive.length >= 6 && idx === 5));
-                const colSpan =
-                  filteredLive.length === 1 ? 'lg:col-span-8' : isWide ? 'lg:col-span-7' : 'lg:col-span-5';
-                const aspect = isWide || filteredLive.length === 1 ? 'aspect-[16/9]' : 'aspect-[4/3]';
+                const colSpan = isGraphicGrid
+                  ? ''
+                  : filteredLive.length === 1
+                    ? 'lg:col-span-8'
+                    : isWide
+                      ? 'lg:col-span-7'
+                      : 'lg:col-span-5';
+                const aspect = isGraphicGrid
+                  ? 'aspect-[4/5]'
+                  : isWide || filteredLive.length === 1
+                    ? 'aspect-[16/9]'
+                    : 'aspect-[4/3]';
                 const safeImageUrl = sanitizeMediaUrl(project.imageUrl);
                 const safeVideoUrl = sanitizeMediaUrl(project.videoUrl);
                 const isVerticalVideo = Boolean(safeVideoUrl && project.aspectHint === 'vertical');
@@ -182,7 +198,11 @@ export default function WorkSection({
                                 className="absolute inset-0 bg-gradient-to-t from-[#171321]/90 via-[#171321]/30 to-[#171321]/60"
                                 aria-hidden="true"
                               />
-                              <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-5 sm:p-7">
+                              <div
+                                className={`pointer-events-none absolute inset-0 flex items-center justify-center ${
+                                  isGraphicGrid ? 'p-4 pt-12 pb-12 sm:p-5 sm:pt-12 sm:pb-12' : 'p-5 sm:p-7'
+                                }`}
+                              >
                                 <img
                                   src={safeImageUrl}
                                   alt={project.title}
@@ -216,7 +236,11 @@ export default function WorkSection({
                             </>
                           ) : null}
 
-                          <div className="relative z-10 flex h-full flex-col justify-between p-6 sm:p-8">
+                          <div
+                            className={`relative z-10 flex h-full flex-col justify-between ${
+                              isGraphicGrid ? 'p-4 sm:p-5' : 'p-6 sm:p-8'
+                            }`}
+                          >
                             <div className="flex items-center justify-between text-[12px] text-[#E6E0EE]/88">
                               <span className="font-mono tabular-nums text-[#C6BCD4]">
                                 {indexLabel}
