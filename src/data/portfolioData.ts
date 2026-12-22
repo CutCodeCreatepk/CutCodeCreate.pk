@@ -539,4 +539,24 @@ export const FEATURED_PROJECTS: FeaturedProjectItem[] = [
       'Vertical 9:16 reel optimized for Instagram and social media engagement.',
     ],
   },
+  {
+    id: 'power-of-understanding',
+    title: 'The Power of Understanding',
+    category: 'Video Editing',
+    categoryLabel: 'Video Editing & Motion Graphics',
+    secondaryCategory: 'Digital Content Creation',
+    client: 'Podcast / Personal Brand',
+    year: '2026',
+    summary:
+      'A cinematic short-form video edit focused on storytelling and meaningful conversations. Designed to capture attention through engaging visuals, dynamic subtitles and smooth transitions.',
+    liveUrl: '',
+    imageUrl: '/assets/videos/power-of-understanding-poster.jpg',
+    videoUrl: '/assets/videos/power-of-understanding.mp4',
+    aspectHint: 'vertical',
+    deliverables: [
+      'Professional video editing with carefully selected clips and seamless transitions.',
+      'Animated typography, synchronized subtitles and engaging text animations.',
+      'Cinematic storytelling with visual pacing and a polished social-media-ready format.',
+    ],
+  },
 ];
