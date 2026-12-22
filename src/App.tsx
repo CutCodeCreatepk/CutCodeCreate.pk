@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Instagram, Mail, MessageCircle } from 'lucide-react';
 import {
   collection,
@@ -28,6 +28,7 @@ import ProjectLightbox from './components/ProjectLightbox';
 import HireMeModal, { HireMeForm } from './components/HireMeModal';
 import Footer from './components/Footer';
 import RevealBlock from './components/RevealBlock';
+const CCAChatWidget = lazy(() => import('./components/CCAChatWidget'));
 import {
   BRAND,
   FEATURED_PROJECTS,
@@ -350,6 +351,16 @@ export default function App() {
           initialService={prefilledService}
           onClose={() => setHireModalOpen(false)}
         />
+        <Suspense fallback={null}>
+          <CCAChatWidget
+            siteConfig={siteConfig}
+            projects={allProjects}
+            onSelectProject={(project) => {
+              setSelectedSlotId(null);
+              setSelectedLiveProjectId(project.id);
+            }}
+          />
+        </Suspense>
       </div>
     );
   }
@@ -517,6 +528,17 @@ export default function App() {
         initialService={prefilledService}
         onClose={() => setHireModalOpen(false)}
       />
+
+      <Suspense fallback={null}>
+        <CCAChatWidget
+          siteConfig={siteConfig}
+          projects={allProjects}
+          onSelectProject={(project) => {
+            setSelectedSlotId(null);
+            setSelectedLiveProjectId(project.id);
+          }}
+        />
+      </Suspense>
     </div>
   );
 }
