@@ -49,13 +49,18 @@ function checkIsAdminHash(): boolean {
   return window.location.hash.toLowerCase() === '#admin';
 }
 
+const ROOM_SLUGS: RoomSlug[] = ['team', 'services', 'projects', 'hire'];
+
 function getRoomFromHash(): RoomSlug | null {
   if (typeof window === 'undefined') return null;
   const hash = window.location.hash.toLowerCase();
-  if (hash === '#room/team') return 'team';
-  if (hash === '#room/services') return 'services';
-  if (hash === '#room/projects') return 'projects';
-  if (hash === '#room/hire') return 'hire';
+  for (const slug of ROOM_SLUGS) {
+    if (hash === `#room/${slug}`) return slug;
+  }
+  const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  for (const slug of ROOM_SLUGS) {
+    if (cleanPath === `/${slug}`) return slug;
+  }
   return null;
 }
 
@@ -85,7 +90,7 @@ export default function App() {
     };
   }, []);
 
-  // Keep distinct browser tab title across Public, Dedicated Rooms, and Admin Studio
+  // Keep distinct browser tab title, canonical URL, and robots directive across routes
   useEffect(() => {
     if (isAdminRoute) {
       document.title = 'Admin Studio — CutCodeCreate.pk';
@@ -94,6 +99,24 @@ export default function App() {
     } else {
       document.title = 'CutCodeCreate.pk — We Design. We Create. We Make It Happen.';
     }
+
+    const origin = window.location.origin;
+    const canonicalHref = activeRoom ? `${origin}/${activeRoom}` : `${origin}/`;
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalHref;
+
+    let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!robots) {
+      robots = document.createElement('meta');
+      robots.name = 'robots';
+      document.head.appendChild(robots);
+    }
+    robots.content = isAdminRoute ? 'noindex, nofollow' : 'index, follow';
   }, [isAdminRoute, activeRoom]);
 
   // Sync dark mode class
@@ -281,7 +304,7 @@ export default function App() {
 
   const handleNavigateRoom = (room: RoomSlug) => {
     setActiveRoom(room);
-    window.history.pushState(null, '', `#room/${room}`);
+    window.history.pushState(null, '', `/${room}`);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -292,7 +315,7 @@ export default function App() {
 
   const handleBackToDoorWall = () => {
     setActiveRoom(null);
-    window.history.pushState(null, '', `${window.location.pathname}${window.location.search}`);
+    window.history.pushState(null, '', '/');
     window.setTimeout(() => {
       const wall = document.getElementById('door-wall');
       if (wall) {
