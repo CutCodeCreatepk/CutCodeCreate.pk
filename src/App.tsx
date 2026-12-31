@@ -90,18 +90,58 @@ export default function App() {
     };
   }, []);
 
-  // Keep distinct browser tab title, canonical URL, and robots directive across routes
+  // Keep unique SEO title, meta description, Open Graph/Twitter tags, canonical URL, and robots directive per route
   useEffect(() => {
-    if (isAdminRoute) {
-      document.title = 'Admin Studio — CutCodeCreate.pk';
-    } else if (activeRoom) {
-      document.title = `${ROOM_TO_DOOR[activeRoom].previewHeading} — CutCodeCreate.pk`;
-    } else {
-      document.title = 'CutCodeCreate.pk — We Design. We Create. We Make It Happen.';
-    }
+    const seoByRoute: Record<'home' | RoomSlug, { title: string; description: string }> = {
+      home: {
+        title: 'CutCodeCreate | Website Design, Graphic Design & Video Editing',
+        description:
+          "CutCodeCreate is a creative digital studio offering professional website design, graphic design, poster design and video editing services in Pakistan. Let's bring your ideas to life.",
+      },
+      team: {
+        title: 'Meet the Team | CutCodeCreate Creative Studio Pakistan',
+        description:
+          'Meet Zaviyaar Bin Yaser (Graphic Designer & Video Editor) and Hassan Ali (Website Designer & Web Developer), the creative duo behind CutCodeCreate in Islamabad, Pakistan.',
+      },
+      services: {
+        title: 'Services | Website Design, Graphic Design & Video Editing',
+        description:
+          'Explore CutCodeCreate services in Pakistan: responsive website design & development, graphic & poster design, Instagram Reels video editing, social media creatives, and brand identity.',
+      },
+      projects: {
+        title: 'Portfolio & Projects | CutCodeCreate Creative Studio',
+        description:
+          'Browse CutCodeCreate portfolio work featuring modern e-commerce websites like ZevoraTech, cinematic short-form video edits, automotive and beverage advertising posters, and social media designs.',
+      },
+      hire: {
+        title: 'Hire CutCodeCreate | Start Your Web or Design Project',
+        description:
+          'Ready to launch a modern website, promotional poster, or engaging video edit? Share your project brief with CutCodeCreate or reach us on WhatsApp and Instagram.',
+      },
+    };
+
+    const meta = isAdminRoute
+      ? {
+          title: 'Admin Studio — CutCodeCreate.pk',
+          description: 'Private management console for CutCodeCreate.pk.',
+        }
+      : seoByRoute[activeRoom ?? 'home'];
+
+    document.title = meta.title;
+
+    const upsertMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      let tag = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute(attr, key);
+        document.head.appendChild(tag);
+      }
+      tag.content = content;
+    };
 
     const origin = window.location.origin;
     const canonicalHref = activeRoom ? `${origin}/${activeRoom}` : `${origin}/`;
+
     let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement('link');
@@ -110,13 +150,13 @@ export default function App() {
     }
     canonical.href = canonicalHref;
 
-    let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
-    if (!robots) {
-      robots = document.createElement('meta');
-      robots.name = 'robots';
-      document.head.appendChild(robots);
-    }
-    robots.content = isAdminRoute ? 'noindex, nofollow' : 'index, follow';
+    upsertMeta('name', 'description', meta.description);
+    upsertMeta('name', 'robots', isAdminRoute ? 'noindex, nofollow' : 'index, follow');
+    upsertMeta('property', 'og:title', meta.title);
+    upsertMeta('property', 'og:description', meta.description);
+    upsertMeta('property', 'og:url', canonicalHref);
+    upsertMeta('name', 'twitter:title', meta.title);
+    upsertMeta('name', 'twitter:description', meta.description);
   }, [isAdminRoute, activeRoom]);
 
   // Sync dark mode class

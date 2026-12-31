@@ -185,7 +185,7 @@ export default function ProjectLightbox({
             <div className="mt-7 overflow-hidden rounded-xl border border-[#1C1917]/12 bg-[#171321] dark:border-[#F0ECE6]/12">
               <img
                 src={activeSlide.url}
-                alt={`${title} — ${activeSlide.label}`}
+                alt={`${title} — ${activeSlide.label} by CutCodeCreate`}
                 className="aspect-[16/9] w-full object-contain bg-[#110E19]"
               />
             </div>
@@ -199,7 +199,7 @@ export default function ProjectLightbox({
               />
               <img
                 src={safeImageUrl}
-                alt={title}
+                alt={`${title} — ${categoryDisplay} by CutCodeCreate`}
                 className="relative z-10 max-h-[600px] w-auto max-w-full rounded-lg border border-[#F5F2F8]/18 object-contain shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
               />
             </div>
@@ -207,7 +207,7 @@ export default function ProjectLightbox({
             <div className="mt-7 overflow-hidden rounded-xl border border-[#1C1917]/12 bg-[#171321] dark:border-[#F0ECE6]/12">
               <img
                 src={safeImageUrl}
-                alt={title}
+                alt={`${title} — ${categoryDisplay} by CutCodeCreate`}
                 className="aspect-[16/9] w-full object-cover"
               />
             </div>

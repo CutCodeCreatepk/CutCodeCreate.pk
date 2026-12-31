@@ -161,7 +161,7 @@ export default function WorkSection({
                                   {safeImageUrl ? (
                                     <img
                                       src={safeImageUrl}
-                                      alt={project.title}
+                                      alt={`${project.title} — ${project.categoryLabel || project.category} by CutCodeCreate`}
                                       loading="lazy"
                                       className="h-full w-full object-cover"
                                     />
@@ -205,7 +205,7 @@ export default function WorkSection({
                               >
                                 <img
                                   src={safeImageUrl}
-                                  alt={project.title}
+                                  alt={`${project.title} — ${project.categoryLabel || project.category} by CutCodeCreate`}
                                   loading="lazy"
                                   className="h-full w-auto max-w-full rounded-lg border border-[#F5F2F8]/20 object-contain shadow-[0_18px_48px_rgba(0,0,0,0.55)] transition-transform duration-500 group-hover:scale-[1.03]"
                                 />
@@ -215,7 +215,7 @@ export default function WorkSection({
                             <>
                               <img
                                 src={safeImageUrl}
-                                alt={project.title}
+                                alt={`${project.title} — ${project.categoryLabel || project.category} by CutCodeCreate`}
                                 loading="lazy"
                                 className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
                               />
